@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Search, ShoppingCart, User } from "lucide-react";
+import { Heart, Search, ShoppingCart, User } from "lucide-react";
+import { HeaderSearch } from "@/components/layout/header-search";
+import { MegaMenu } from "@/components/layout/mega-menu";
 import { auth } from "@/auth";
 import { features } from "@/lib/features";
 import { logoutAction } from "@/server/actions/auth";
@@ -17,7 +19,8 @@ export async function Header() {
       <div className="container relative flex h-16 items-center gap-4">
         <Logo light />
 
-        <nav aria-label="Primary" className="ml-4 hidden md:block">
+        <nav aria-label="Primary" className="ml-4 hidden items-center md:flex">
+          <MegaMenu />
           <ul className="flex items-center gap-1">
             {NAV_LINKS.map((l) => (
               <li key={l.href}>
@@ -32,32 +35,23 @@ export async function Header() {
           </ul>
         </nav>
 
-        {/* Placeholder search; real search arrives in P1 (FR-SRCH). */}
-        <form
-          role="search"
-          className="ml-auto hidden max-w-xs flex-1 lg:block"
-          action="#"
-          aria-label="Site search"
-        >
-          <label htmlFor="header-search" className="sr-only">
-            Search products
-          </label>
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-neutral-500"
-              aria-hidden
-            />
-            <input
-              id="header-search"
-              type="search"
-              disabled
-              placeholder="Search products (coming soon)"
-              className="h-9 w-full rounded-md bg-white pl-9 pr-3 text-sm text-neutral-900 placeholder:text-neutral-500 disabled:cursor-not-allowed"
-            />
-          </div>
-        </form>
+        <HeaderSearch />
 
         <div className="ml-auto flex items-center gap-1 lg:ml-0">
+          <Link
+            href="/search"
+            aria-label="Search"
+            className="flex h-10 w-10 items-center justify-center rounded-md hover:bg-white/10 lg:hidden"
+          >
+            <Search className="h-5 w-5" aria-hidden />
+          </Link>
+          <Link
+            href="/account/wishlist"
+            aria-label="Wishlist"
+            className="hidden h-10 w-10 items-center justify-center rounded-md hover:bg-white/10 sm:flex"
+          >
+            <Heart className="h-5 w-5" aria-hidden />
+          </Link>
           {user ? (
             <>
               <Link

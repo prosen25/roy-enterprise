@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,6 +44,18 @@ export default async function AccountPage({
           </dl>
         </CardContent>
       </Card>
+      <nav aria-label="Account sections">
+        <ul className="flex flex-wrap gap-3">
+          <li>
+            <Link
+              href="/account/wishlist"
+              className="rounded-md border border-border bg-white px-4 py-2 text-sm font-semibold text-primary-700 shadow-card hover:border-primary-600"
+            >
+              My wishlist
+            </Link>
+          </li>
+        </ul>
+      </nav>
       <EmptyState
         title="No orders yet"
         description="Orders, credits, warranty and quotes will appear here as those features are added."

@@ -30,7 +30,8 @@ test.describe("p0-layout", () => {
 
   test("cart is disabled while FEATURE_CART is off", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Cart" })).toHaveCount(0);
+    // exact: product names such as "Golf Cart Battery" must not match the cart link.
+    await expect(page.getByRole("link", { name: "Cart", exact: true })).toHaveCount(0);
   });
 
   test("site is marked noindex", async ({ page, request }) => {

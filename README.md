@@ -1,6 +1,7 @@
 # Roy Enterprise Marketplace (prototype)
 
-Phase **P0 — Foundation**: themed app shell, Auth.js sign-in with demo accounts, roles, static pages, admin shell.
+Phases **P0 — Foundation** (themed shell, Auth.js sign-in, roles, static pages, admin shell) and **P1 — Catalogue and discovery**
+(9 categories / 59 seeded products, faceted browse, spec-aware search, product pages, compare, wishlist, PIN-code check, notify-me).
 See `docs/PLAN.md`, `docs/SPEC.md`, `docs/TECH_STACK.md`.
 
 ## Setup
@@ -10,18 +11,18 @@ pnpm install
 cp .env.example .env          # set AUTH_SECRET
 docker compose up -d          # or: pnpm db:local  (embedded Postgres, no Docker)
 pnpm db:migrate               # apply migrations
-pnpm db:seed                  # demo users (password Demo@1234) + default settings
+pnpm db:seed                  # demo users (password Demo@1234), settings, catalogue, reviews, PIN codes (idempotent)
 pnpm dev
 ```
 
 ## Scripts
 
-| Command                                              | Purpose                                             |
-| ---------------------------------------------------- | --------------------------------------------------- |
-| `pnpm lint` / `pnpm typecheck` / `pnpm format:check` | Static checks                                       |
-| `pnpm test`                                          | Vitest unit tests                                   |
-| `pnpm build && pnpm test:e2e`                        | Playwright end-to-end (needs a migrated, seeded DB) |
-| `pnpm db:reset`                                      | Drop, migrate; then run `pnpm db:seed`              |
+| Command                                              | Purpose                                              |
+| ---------------------------------------------------- | ---------------------------------------------------- |
+| `pnpm lint` / `pnpm typecheck` / `pnpm format:check` | Static checks                                        |
+| `pnpm test`                                          | Vitest unit + DB integration tests (needs seeded DB) |
+| `pnpm build && pnpm test:e2e`                        | Playwright end-to-end (needs a migrated, seeded DB)  |
+| `pnpm db:reset`                                      | Drop, migrate; then run `pnpm db:seed`               |
 
 ## Demo accounts
 
@@ -31,3 +32,11 @@ Use the "Try a demo account" picker on `/login`.
 ## Deploying (Vercel + Neon)
 
 Set `DATABASE_URL` (pooled), `DIRECT_URL` (direct), `AUTH_SECRET`, `AUTH_TRUST_HOST=true`; run `pnpm db:deploy && pnpm db:seed` against the Neon branch.
+
+## P1 notes
+
+- **Catalogue data**: `prisma/seed/p1-catalog-data.ts` (products, PIN codes, reviewer names). Re-running `pnpm db:seed` resets catalogue stock and prices to the seed values.
+- **Product images** are generated illustrations in `public/products/` (`pnpm tsx scripts/gen-product-images.ts` regenerates them). Datasheets and safety sheets are generated PDFs served from `/documents/[slug]/[doc]`.
+- **Search** uses PostgreSQL `pg_trgm` (enabled by the P1 migration; available on Neon). Spec tokens such as `48v 30ah lfp` become filters.
+- **Facets and filtering** run in memory over the ~60 active products; revisit if the catalogue grows past a few thousand.
+- Add to cart / Buy now / Request bulk quote / Customise this pack stay hidden until P2, P7 and P4.

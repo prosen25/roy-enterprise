@@ -1,12 +1,14 @@
-// P0 — Foundation. Later phases add models/fields in new migrations; nothing is removed.
+// P0 Foundation + P1 Catalogue. Later phases add models/fields in new migrations; nothing is removed.
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  directUrl  = env("DIRECT_URL")
+  extensions = [pg_trgm]
 }
 
 enum Role {
@@ -27,20 +29,23 @@ enum EnquiryStatus {
 }
 
 model User {
-  id               String    @id @default(cuid())
-  email            String    @unique
+  id               String         @id @default(cuid())
+  email            String         @unique
   passwordHash     String
   name             String
   phone            String?
-  role             Role      @default(CUSTOMER)
-  marketingConsent Boolean   @default(false)
-  notifyEmail      Boolean   @default(true)
-  notifySms        Boolean   @default(true)
-  notifyWhatsapp   Boolean   @default(false)
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  role             Role           @default(CUSTOMER)
+  marketingConsent Boolean        @default(false)
+  notifyEmail      Boolean        @default(true)
+  notifySms        Boolean        @default(true)
+  notifyWhatsapp   Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
   addresses        Address[]
   auditLogs        AuditLog[]
+  reviews          Review[]
+  wishlist         WishlistItem[]
+  stockAlerts      StockAlert[]
 }
 
 model Address {
@@ -99,4 +104,209 @@ model AuditLog {
 
   @@index([entity, entityId])
   @@index([actorId])
+}
+
+// ───────────────────────── P1 — Catalogue and discovery ─────────────────────────
+
+enum Application {
+  E_CYCLE
+  E_SCOOTER
+  E_RICKSHAW
+  GOLF_CART
+  SOLAR
+  INVERTER
+  DRONE
+  ROBOTICS
+  PORTABLE
+  TELECOM_UPS
+  MEDICAL
+  DIY
+}
+
+enum Chemistry {
+  NMC
+  LFP
+  LTO
+  LCO
+  LIPO
+}
+
+enum CellFormat {
+  C18650
+  C21700
+  C26650
+  C32700
+  PRISMATIC
+  POUCH
+}
+
+enum BmsType {
+  STANDARD
+  SMART_BT
+}
+
+model Category {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  name        String
+  description String
+  icon        String
+  sortOrder   Int        @default(0)
+  gstRatePct  Int        @default(18)
+  /// Hidden categories (e.g. Refurbished, Phase 2) are not listed anywhere.
+  isActive    Boolean    @default(true)
+  parentId    String?
+  parent      Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryTree")
+  products    Product[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Product {
+  id                String        @id @default(cuid())
+  slug              String        @unique
+  sku               String        @unique
+  name              String
+  categoryId        String
+  category          Category      @relation(fields: [categoryId], references: [id])
+  variantGroup      String?
+  applications      Application[]
+  shortDescription  String
+  /// Markdown.
+  description       String
+  /// Paths under /public (1–3 per product).
+  images            String[]
+  /// Whole rupees, including GST (BR-PRC-1). Ignored when priceOnRequest.
+  price             Int
+  mrp               Int
+  /// "Price on request" products are quote-only.
+  priceOnRequest    Boolean       @default(false)
+  stock             Int           @default(0)
+  lowStockThreshold Int           @default(5)
+  warrantyMonths    Int
+  isFeatured        Boolean       @default(false)
+  isNew             Boolean       @default(false)
+  isHazmat          Boolean       @default(false)
+  isActive          Boolean       @default(true)
+  serialized        Boolean       @default(false)
+  ratingAvg         Decimal       @default(0) @db.Decimal(3, 2)
+  ratingCount       Int           @default(0)
+
+  // typed spec attributes (all optional; used depending on category)
+  chemistry       Chemistry?
+  cellFormat      CellFormat?
+  nominalVoltage  Decimal?    @db.Decimal(7, 2)
+  capacityAh      Decimal?    @db.Decimal(8, 2)
+  energyWh        Int?
+  configuration   String?
+  seriesCount     Int?
+  contDischargeA  Int?
+  peakDischargeA  Int?
+  cycleLife       Int?
+  weightKg        Decimal?    @db.Decimal(7, 2)
+  lengthMm        Int?
+  widthMm         Int?
+  heightMm        Int?
+  connector       String?
+  bmsIncluded     Boolean?
+  bmsType         BmsType?
+  tempMinC        Int?
+  tempMaxC        Int?
+  certifications  String[]
+  chargerOutputV  Decimal?    @db.Decimal(7, 2)
+  chargerCurrentA Decimal?    @db.Decimal(7, 2)
+  controllerMaxA  Int?
+  motorPowerW     Int?
+  /// [{ label, path }]
+  documents       Json        @default("[]")
+
+  priceTiers    PriceTier[]
+  reviews       Review[]
+  wishlistItems WishlistItem[]
+  stockAlerts   StockAlert[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([categoryId, isActive])
+  @@index([variantGroup])
+  @@index([chemistry])
+  @@index([nominalVoltage])
+  @@index([capacityAh])
+  @@index([price])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_name_trgm_idx")
+  @@index([sku(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_sku_trgm_idx")
+}
+
+model PriceTier {
+  id          String  @id @default(cuid())
+  productId   String
+  product     Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  minQty      Int
+  discountPct Int
+
+  @@unique([productId, minQty])
+}
+
+model Review {
+  id              String   @id @default(cuid())
+  productId       String
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating          Int
+  title           String
+  body            String
+  isVerifiedBuyer Boolean  @default(false)
+  isHidden        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  /// One review per user and product (FR-CAT-09).
+  @@unique([productId, userId])
+  @@index([productId, isHidden])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+}
+
+/// "Notify me when back in stock" (AC: once per user and product). The notification is sent in P5.
+model StockAlert {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  notifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@unique([userId, productId])
+}
+
+model PinCode {
+  pincode       String  @id
+  city          String
+  state         String
+  serviceable   Boolean @default(true)
+  hazmatAllowed Boolean @default(true)
+  codAllowed    Boolean @default(true)
+  etaDays       Int     @default(4)
+}
+
+/// Searches with no results (FR-SRCH-04); read by the admin dashboard in P5.
+model SearchLog {
+  id          String   @id @default(cuid())
+  query       String
+  resultCount Int
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
 }

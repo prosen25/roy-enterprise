@@ -4,9 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { NAV_LINKS } from "@/components/layout/nav-links";
+import { CATEGORY_NAV } from "@/lib/catalog/taxonomy";
 
 export function MobileMenu() {
   const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  const item = "block rounded-md px-2 py-3 text-base font-medium text-white hover:bg-white/10";
   return (
     <div className="md:hidden">
       <button
@@ -23,20 +26,42 @@ export function MobileMenu() {
         <nav
           id="mobile-menu"
           aria-label="Mobile"
-          className="absolute inset-x-0 top-full border-t border-white/10 bg-primary-700 px-4 pb-4 shadow-card"
+          className="absolute inset-x-0 top-full max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-white/10 bg-primary-700 px-4 pb-4 shadow-card"
         >
+          <details>
+            <summary className={`${item} cursor-pointer`}>Shop</summary>
+            <ul className="mb-2 ml-3 border-l border-white/20 pl-3">
+              <li>
+                <Link href="/shop" onClick={close} className="block py-2 text-sm text-white">
+                  All products
+                </Link>
+              </li>
+              {CATEGORY_NAV.map((c) => (
+                <li key={c.slug}>
+                  <Link
+                    href={`/shop/${c.slug}`}
+                    onClick={close}
+                    className="block py-2 text-sm text-white/90"
+                  >
+                    {c.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </details>
           <ul className="flex flex-col">
             {NAV_LINKS.map((l) => (
               <li key={l.href}>
-                <Link
-                  href={l.href}
-                  onClick={() => setOpen(false)}
-                  className="block rounded-md px-2 py-3 text-base font-medium text-white hover:bg-white/10"
-                >
+                <Link href={l.href} onClick={close} className={item}>
                   {l.label}
                 </Link>
               </li>
             ))}
+            <li>
+              <Link href="/account/wishlist" onClick={close} className={item}>
+                Wishlist
+              </Link>
+            </li>
           </ul>
         </nav>
       )}

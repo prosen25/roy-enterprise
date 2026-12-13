@@ -23,6 +23,8 @@ test.describe("p0-auth", () => {
     await page.getByRole("button", { name: "Log in", exact: true }).click();
     await expect(page).toHaveURL(/\/account$/);
     await page.getByRole("button", { name: "Log out" }).click();
+    // Wait for the log-out action to finish; navigating earlier cancels it and keeps the session.
+    await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
     await page.goto("/account");
     await expect(page).toHaveURL(/\/login\?callbackUrl=%2Faccount/);
   });

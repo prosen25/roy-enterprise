@@ -4,6 +4,7 @@ import "./globals.css";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { Toaster } from "@/components/ui/toast";
+import { CompareTray } from "@/components/catalog/compare-tray";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -18,7 +19,10 @@ const inter = Inter({
   display: "swap",
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.AUTH_URL ?? "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: { default: "Roy Enterprise — Lithium batteries", template: "%s | Roy Enterprise" },
   description: "Lithium batteries, chargers and BMS for EVs, solar and backup power. Prototype.",
   robots: { index: false, follow: false }, // prototype deployment: noindex
@@ -41,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </main>
         <Footer />
+        <CompareTray />
         <Toaster />
       </body>
     </html>
