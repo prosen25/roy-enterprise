@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --primary-700: #14532d;
+  --primary-600: #15803d;
+  --primary-500: #22c55e;
+  --primary-100: #dcfce7;
+  --accent: #a3e635;
+  --neutral-900: #111827;
+  --neutral-500: #6b7280;
+  --neutral-50: #f8faf7;
+  --warning: #f59e0b;
+  --danger: #dc2626;
+  --border: #d9e3d9;
+}
+
+@layer base {
+  html {
+    color-scheme: light; /* light theme only for the prototype (SPEC §10.3) */
+  }
+  body {
+    @apply bg-neutral-50 font-sans text-neutral-900 antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading font-bold text-primary-700;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary-600;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
