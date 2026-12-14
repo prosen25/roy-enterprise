@@ -18,7 +18,7 @@ export async function getSettings(db: Db = prisma): Promise<StoreSettings> {
     hazmatFee: num("shipping.hazmatFeePaise", 9900) / 100,
     freeShippingThreshold: num("shipping.freeThresholdPaise", 500000) / 100,
     codLimit: num("payment.codLimitPaise", 1000000) / 100,
-    companyState: typeof state === "string" ? state : "Maharashtra",
+    companyState: typeof state === "string" ? state : "West Bengal",
     defaultGstRatePct: num("gst.defaultRatePct", 18),
   };
 }

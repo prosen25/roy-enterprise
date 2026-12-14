@@ -262,7 +262,7 @@ BuilderCellOption / BuilderPricing   see §6.3
 
 - GST rate comes from the category (`gstRatePct`, default **18%**, configurable in settings; to be confirmed by finance).
 - Prices include GST, so for each line: `taxable = lineTotal ÷ (1 + rate)` and `gst = lineTotal − taxable`.
-- Invoice: if the shipping state = Roy's state (Maharashtra, configurable), the invoice shows **CGST + SGST** (half each). Otherwise it shows **IGST**.
+- Invoice: if the shipping state = Roy's state (West Bengal, configurable), the invoice shows **CGST + SGST** (half each). Otherwise it shows **IGST**.
 - Invoice PDF watermark: **"PROTOTYPE – NOT A TAX INVOICE"**.
 
 ### 4.3 Shipping and serviceability (`BR-SHP`)
@@ -814,7 +814,7 @@ font: Manrope 600/700 (headings), Inter 400/500/600 (body), tabular-nums for num
 | # | Assumption / question | Default used in this spec |
 |---|---|---|
 | A1 | GST rate for all battery categories | 18% (configurable). Finance to confirm |
-| A2 | Roy's state for CGST/SGST vs IGST | Maharashtra (configurable) |
+| A2 | Roy's state for CGST/SGST vs IGST | West Bengal (configurable) |
 | A3 | Illustrative prices and specs in seed data | Placeholder values. Product team to supply the real catalogue when available |
 | A4 | Product images | Prototype illustrations / renders; to be replaced with real photos |
 | A5 | Guest checkout simplified to sign-up in checkout | Confirm with the product owner |
