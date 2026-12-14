@@ -3,6 +3,8 @@
 @tailwind utilities;
 
 :root {
+  --font-inter: "Inter Variable";
+  --font-manrope: "Manrope Variable";
   --primary-700: #14532d;
   --primary-600: #15803d;
   --primary-500: #22c55e;

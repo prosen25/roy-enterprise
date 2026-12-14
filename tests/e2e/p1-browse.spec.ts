@@ -52,14 +52,14 @@ test.describe("p1-browse", () => {
 
     await page.getByRole("link", { name: SCOOTER_30, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: SCOOTER_30 })).toBeVisible();
-    await expect(page.getByTestId("price")).toContainText("27,999");
+    await expect(page.getByTestId("price").first()).toContainText("27,999");
     await expect(page.getByText("Inclusive of GST")).toBeVisible();
     await expect(page.getByRole("table", { name: "Quantity discounts" })).toContainText("5% off");
 
     // Variant switch
     await page.getByTestId("variant-selector").getByRole("link", { name: "40 Ah · XT90" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("40 Ah");
-    await expect(page.getByTestId("price")).toContainText("35,999");
+    await expect(page.getByTestId("price").first()).toContainText("35,999");
 
     // PIN code checks
     const pin = page.getByPlaceholder("Enter 6-digit PIN code");
@@ -171,6 +171,8 @@ test.describe("p1-browse", () => {
     // Wishlist add → appears in /account/wishlist → remove.
     const heart = page.getByRole("button", { name: /to wishlist|from wishlist/ }).first();
     if ((await heart.getAttribute("aria-pressed")) === "true") await heart.click();
+    // The heart is disabled while saving; navigating before it re-enables cancels the save.
+    await expect(heart).toBeEnabled();
     await page
       .getByRole("button", { name: /^Add .* to wishlist/ })
       .first()
@@ -178,12 +180,14 @@ test.describe("p1-browse", () => {
     await expect(
       page.getByRole("button", { name: /^Remove .* from wishlist/ }).first(),
     ).toBeVisible();
+    await expect(heart).toBeEnabled();
     await page.goto("/account/wishlist");
     const wl = page.getByTestId("wishlist");
     await expect(
       wl.getByRole("link", { name: "EV Battery 72 V (76.8 V) 40 Ah LFP" }),
     ).toBeVisible();
     await wl.getByRole("button", { name: /^Remove .* from wishlist/ }).click();
+    await expect(page.getByText("Removed from wishlist")).toBeVisible();
     await page.reload();
     await expect(page.getByText("Your wishlist is empty")).toBeVisible();
   });
