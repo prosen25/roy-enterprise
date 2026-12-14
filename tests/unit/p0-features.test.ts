@@ -1,7 +1,11 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { features } from "@/lib/features";
 
 describe("feature flags", () => {
+  // CI and .env may set the flag; each case starts without it.
+  beforeEach(() => {
+    delete process.env.FEATURE_CART;
+  });
   afterEach(() => {
     delete process.env.FEATURE_CART;
   });
