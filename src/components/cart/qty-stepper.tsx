@@ -9,12 +9,15 @@ export function QtyStepper({
   max,
   label,
   disabled,
+  noun = "quantity",
   onChange,
 }: {
   value: number;
   max: number;
   label: string;
   disabled?: boolean;
+  /** Names the − and + buttons. */
+  noun?: string;
   onChange: (qty: number) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -32,7 +35,7 @@ export function QtyStepper({
       <button
         type="button"
         className={button}
-        aria-label="Decrease quantity"
+        aria-label={`Decrease ${noun}`}
         disabled={disabled || value <= 1}
         onClick={() => onChange(clamp(value - 1))}
       >
@@ -56,7 +59,7 @@ export function QtyStepper({
       <button
         type="button"
         className={button}
-        aria-label="Increase quantity"
+        aria-label={`Increase ${noun}`}
         disabled={disabled || value >= max}
         onClick={() => onChange(clamp(value + 1))}
       >

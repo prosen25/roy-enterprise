@@ -11,7 +11,7 @@ import { NotificationBell } from "@/components/layout/notification-bell";
 import { logoutAction } from "@/server/actions/auth";
 import { Logo } from "@/components/layout/logo";
 import { MobileMenu } from "@/components/layout/mobile-menu";
-import { NAV_LINKS } from "@/components/layout/nav-links";
+import { CROWDED_OUT, navLinks } from "@/components/layout/nav-links";
 
 async function loadNotifications(userId: string) {
   const [unread, rows] = await Promise.all([
@@ -34,6 +34,9 @@ export async function Header() {
   const session = await auth();
   const user = session?.user;
   const isAdmin = user?.role === "ADMIN";
+  const links = navLinks(features.packBuilder).filter(
+    (l) => !features.packBuilder || !CROWDED_OUT.includes(l.href),
+  );
   const count = features.cart ? await cartCount(await currentCartOwner()) : 0;
   const bell = features.cart && user && !isAdmin ? await loadNotifications(user.id) : null;
 
@@ -45,7 +48,7 @@ export async function Header() {
         <nav aria-label="Primary" className="ml-4 hidden items-center lg:flex">
           <MegaMenu />
           <ul className="flex items-center gap-1">
-            {NAV_LINKS.map((l) => (
+            {links.map((l) => (
               // The header only has room for every link on wide screens; the footer has the rest.
               <li key={l.href} className={l.wideOnly ? "hidden xl:block" : undefined}>
                 <Link
@@ -135,7 +138,7 @@ export async function Header() {
               <span className="sr-only">Cart (coming soon)</span>
             </span>
           )}
-          <MobileMenu signedIn={!!user} />
+          <MobileMenu packBuilder={features.packBuilder} signedIn={!!user} />
         </div>
       </div>
     </header>

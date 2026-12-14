@@ -59,8 +59,9 @@ export default async function CheckoutPage() {
       <h1 className="text-3xl">Checkout</h1>
       <CheckoutFlow
         addresses={addresses}
-        lines={view.lines.map(({ productId, name, qty, lineTotal }) => ({
-          productId,
+        hasBuilderItems={view.lines.some((l) => l.builtToOrder)}
+        lines={view.lines.map(({ key, name, qty, lineTotal }) => ({
+          key,
           name,
           qty,
           lineTotal,

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { APPLICATIONS, APPLICATION_META } from "@/lib/catalog/taxonomy";
+import { features } from "@/lib/features";
 
 export const dynamic = "force-dynamic"; // reads the catalogue from the database at request time
 
@@ -20,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/shop` },
     { url: `${base}/battery-finder` },
     { url: `${base}/calculators` },
+    ...(features.packBuilder ? [{ url: `${base}/pack-builder` }] : []),
     ...categories.map((c) => ({ url: `${base}/shop/${c.slug}` })),
     ...APPLICATIONS.map((a) => ({ url: `${base}/applications/${APPLICATION_META[a].slug}` })),
     ...products.map((p) => ({ url: `${base}/product/${p.slug}`, lastModified: p.updatedAt })),

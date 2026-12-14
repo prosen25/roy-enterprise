@@ -20,14 +20,16 @@ const STEPS = ["Address", "Delivery", "Payment", "Review"] as const;
 
 type Props = {
   addresses: AddressView[];
-  lines: { productId: string; name: string; qty: number; lineTotal: number }[];
+  lines: { key: string; name: string; qty: number; lineTotal: number }[];
+  hasBuilderItems: boolean;
   totals: Totals;
   couponCode: string | null;
   codLimit: number;
 };
 
 /** FR-CHK-01/02: Address → Delivery → Payment → Review. The server re-checks everything. */
-export function CheckoutFlow({ addresses, lines, totals, couponCode, codLimit }: Props) {
+export function CheckoutFlow(props: Props) {
+  const { addresses, lines, totals, couponCode, codLimit, hasBuilderItems } = props;
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [list, setList] = useState(addresses);
@@ -45,6 +47,7 @@ export function CheckoutFlow({ addresses, lines, totals, couponCode, codLimit }:
     total: totals.total,
     codAllowed: delivery?.codAllowed ?? false,
     codLimit,
+    hasBuilderItems,
   });
   const blocked = delivery?.lines.some((l) => l.blocked) ?? false;
 
@@ -153,17 +156,15 @@ export function CheckoutFlow({ addresses, lines, totals, couponCode, codLimit }:
                 Delivering to <strong>{delivery.city}</strong> {address?.pincode}.
               </p>
               <ul className="divide-y divide-border text-sm">
-                {delivery.lines.map((l) => (
-                  <li key={l.name} className="flex flex-wrap justify-between gap-2 py-2">
+                {delivery.lines.map((l, i) => (
+                  <li key={i} className="flex flex-wrap justify-between gap-2 py-2">
                     <span>{l.name}</span>
                     {l.blocked ? (
                       <span role="alert" className="font-semibold text-danger">
                         Cannot ship to this PIN (lithium battery restrictions)
                       </span>
                     ) : (
-                      <span className="text-primary-700">
-                        Arrives by {formatDate(delivery.etaDate)}
-                      </span>
+                      <span className="text-primary-700">Arrives by {formatDate(l.etaDate)}</span>
                     )}
                   </li>
                 ))}
@@ -223,7 +224,7 @@ export function CheckoutFlow({ addresses, lines, totals, couponCode, codLimit }:
             <>
               <ul className="divide-y divide-border text-sm">
                 {lines.map((l) => (
-                  <li key={l.productId} className="flex justify-between gap-4 py-2">
+                  <li key={l.key} className="flex justify-between gap-4 py-2">
                     <span>
                       {l.name} × {l.qty}
                     </span>

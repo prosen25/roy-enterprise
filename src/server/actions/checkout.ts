@@ -8,7 +8,8 @@ import { PAYMENT_METHODS, type PaymentMethodCode } from "@/lib/orders/payment-me
 import { estimateDelivery } from "@/lib/catalog/delivery";
 import { addressSchema, fieldErrors } from "@/lib/validation/orders";
 import { addressSelect } from "@/server/address";
-import { findCart } from "@/server/cart";
+import { PACK_LEAD_DAYS } from "@/lib/battery-math/pack";
+import { describePack, findCart, isPackItem, pricingFor } from "@/server/cart";
 import * as orders from "@/server/orders/service";
 import { customerId } from "@/server/session";
 
@@ -73,7 +74,7 @@ export type DeliveryResult =
       city: string;
       etaDate: string;
       codAllowed: boolean;
-      lines: { name: string; blocked: boolean }[];
+      lines: { name: string; blocked: boolean; etaDate: string }[];
     }
   | { ok: false; error: string };
 
@@ -86,15 +87,29 @@ export async function deliveryAction(addressId: string): Promise<DeliveryResult>
   if (!pin?.serviceable)
     return { ok: false, error: `Sorry, we don't deliver to ${address.pincode} yet.` };
   const cart = await findCart({ userId });
+  const items = cart?.items ?? [];
+  const pricing = await pricingFor(items);
+  const now = new Date();
+  const eta = (buildDays: number) => estimateDelivery(now, pin.etaDays + buildDays).toISOString();
   return {
     ok: true,
     city: pin.city,
-    etaDate: estimateDelivery(new Date(), pin.etaDays).toISOString(),
+    // The whole order arrives with its slowest line.
+    etaDate: eta(items.some(isPackItem) ? PACK_LEAD_DAYS : 0),
     codAllowed: pin.codAllowed,
-    lines: (cart?.items ?? []).map((i) => ({
-      name: i.product.name,
-      blocked: i.product.isHazmat && !pin.hazmatAllowed,
-    })),
+    lines: items.map((i) =>
+      isPackItem(i)
+        ? {
+            name: describePack(i, pricing!).name,
+            blocked: !pin.hazmatAllowed,
+            etaDate: eta(PACK_LEAD_DAYS),
+          }
+        : {
+            name: i.product!.name,
+            blocked: i.product!.isHazmat && !pin.hazmatAllowed,
+            etaDate: eta(0),
+          },
+    ),
   };
 }
 

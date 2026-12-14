@@ -2,11 +2,13 @@
 
 import { useId, useState, useTransition } from "react";
 import Link from "next/link";
+import { BatteryCharging } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import { ProductImage } from "@/components/catalog/product-image";
 import { QtyStepper } from "@/components/cart/qty-stepper";
+import { PACK_LEAD_DAYS } from "@/lib/battery-math/pack";
 import { formatINR } from "@/lib/catalog/price";
 import { formatDate } from "@/lib/orders/format";
 import type { CartLineView } from "@/server/cart";
@@ -37,15 +39,30 @@ export function CartLines({ lines, signedIn }: { lines: CartLineView[]; signedIn
   return (
     <ul className="divide-y divide-border rounded-lg border border-border bg-white shadow-card">
       {lines.map((l) => (
-        <li key={l.productId} className="flex gap-4 p-4" data-testid="cart-line">
-          <ProductImage src={l.image} alt="" className="h-20 w-20 shrink-0 rounded-md sm:w-24" />
+        <li key={l.key} className="flex gap-4 p-4" data-testid="cart-line">
+          {l.builtToOrder ? (
+            <div
+              className="flex h-20 w-20 shrink-0 items-center justify-center rounded-md bg-primary-100 text-primary-600 sm:w-24"
+              aria-hidden
+            >
+              <BatteryCharging className="h-8 w-8" />
+            </div>
+          ) : (
+            <ProductImage src={l.image} alt="" className="h-20 w-20 shrink-0 rounded-md sm:w-24" />
+          )}
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap justify-between gap-2">
               <div>
-                <Link href={`/product/${l.slug}`} className="text-sm font-semibold hover:underline">
+                <Link href={l.href} className="text-sm font-semibold hover:underline">
                   {l.name}
                 </Link>
                 {l.chips && <p className="text-xs text-neutral-500">{l.chips}</p>}
+                {l.summary && <p className="text-xs text-neutral-500">{l.summary}</p>}
+                {l.builtToOrder && (
+                  <p className="text-xs font-medium text-primary-700">
+                    Built to order · ships in {PACK_LEAD_DAYS} working days
+                  </p>
+                )}
               </div>
               <div className="text-right">
                 <p className="tabular font-semibold" data-testid="line-total">
@@ -72,7 +89,7 @@ export function CartLines({ lines, signedIn }: { lines: CartLineView[]; signedIn
                   max={l.stock}
                   label={`Quantity of ${l.name}`}
                   disabled={pending}
-                  onChange={(q) => run(() => setQtyAction(l.productId, q))}
+                  onChange={(q) => run(() => setQtyAction(l.key, q))}
                 />
               )}
               <Button
@@ -80,16 +97,16 @@ export function CartLines({ lines, signedIn }: { lines: CartLineView[]; signedIn
                 size="sm"
                 disabled={pending}
                 aria-label={`Remove ${l.name} from cart`}
-                onClick={() => run(() => removeItemAction(l.productId))}
+                onClick={() => run(() => removeItemAction(l.key))}
               >
                 Remove
               </Button>
-              {signedIn && (
+              {signedIn && l.productId && (
                 <Button
                   variant="link"
                   size="sm"
                   disabled={pending}
-                  onClick={() => run(() => moveToWishlistAction(l.productId))}
+                  onClick={() => run(() => moveToWishlistAction(l.productId!))}
                 >
                   Move to wishlist
                 </Button>

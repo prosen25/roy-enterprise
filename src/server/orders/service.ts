@@ -18,7 +18,16 @@ import {
 import { notifier } from "@/server/adapters/notifier";
 import { paymentProvider, type PaymentOutcome } from "@/server/adapters/payment";
 import { shippingProvider } from "@/server/adapters/shipping";
-import { couponUsage, findCart, isPurchasable, toPriceLine } from "@/server/cart";
+import { PACK_LEAD_DAYS } from "@/lib/battery-math/pack";
+import {
+  couponUsage,
+  describePack,
+  findCart,
+  isPackItem,
+  isPurchasable,
+  pricingFor,
+  toPriceLine,
+} from "@/server/cart";
 import { getSettings } from "@/server/settings";
 
 type Tx = Prisma.TransactionClient;
@@ -53,6 +62,11 @@ export type ShippingAddress = {
   state: string;
   pincode: string;
 };
+
+/** Order lines for custom packs keep their configuration in the snapshot. */
+export const configurationOf = (item: { snapshot: Prisma.JsonValue }): string | null =>
+  (item.snapshot as { configuration?: string } | null)?.configuration ?? null;
+export const isPackLine = (item: { snapshot: Prisma.JsonValue }) => configurationOf(item) !== null;
 
 const orderLink = (orderNo: string) => `/account/orders/${orderNo}`;
 
@@ -136,7 +150,19 @@ export async function placeOrder(input: {
     const pin = await tx.pinCode.findUnique({ where: { pincode: address.pincode } });
     if (!pin?.serviceable) throw new OrderError("Sorry, we don't deliver to this PIN code yet.");
 
-    for (const { product, qty } of cart.items) {
+    const pricing = await pricingFor(cart.items, tx);
+    for (const item of cart.items) {
+      if (isPackItem(item)) {
+        const pack = describePack(item, pricing!);
+        if (pack.issue) throw new OrderError(`${pack.name}: ${pack.issue}`);
+        if (!pin.hazmatAllowed)
+          throw new OrderError(
+            `${pack.name} cannot be shipped to this PIN (lithium battery restrictions).`,
+          );
+        continue;
+      }
+      const { qty } = item;
+      const product = item.product!;
       if (!isPurchasable(product))
         throw new OrderError(`${product.name} is no longer available. Remove it from your cart.`);
       if (product.stock < qty) throw new StockError(product.name);
@@ -154,10 +180,12 @@ export async function placeOrder(input: {
       if (!coupon) throw new OrderError("Your coupon no longer exists. Remove it from the cart.");
     }
     const settings = await getSettings(tx);
-    const priced = priceCart(cart.items.map(toPriceLine), settings, {
-      coupon,
-      usage: coupon ? await couponUsage(coupon.id, userId, tx) : undefined,
-    });
+    const priced = priceCart(
+      cart.items.map((i) => toPriceLine(i, pricing)),
+      settings,
+      { coupon, usage: coupon ? await couponUsage(coupon.id, userId, tx) : undefined },
+    );
+    const hasBuilderItems = cart.items.some(isPackItem);
     if (priced.coupon && !priced.coupon.ok)
       throw new OrderError(`Coupon ${cart.couponCode}: ${priced.coupon.error}`);
     if (
@@ -165,6 +193,7 @@ export async function placeOrder(input: {
         total: priced.total,
         codAllowed: pin.codAllowed,
         codLimit: settings.codLimit,
+        hasBuilderItems,
       })
     )
       throw new OrderError("That payment method is not available for this order.");
@@ -198,20 +227,44 @@ export async function placeOrder(input: {
         total: priced.total,
         taxablePaise: priced.taxablePaise,
         gstPaise: priced.gstPaise,
-        estimatedDelivery: estimateDelivery(now, pin.etaDays),
+        // Custom packs are built before they ship (BR-STK).
+        estimatedDelivery: estimateDelivery(
+          now,
+          pin.etaDays + (hasBuilderItems ? PACK_LEAD_DAYS : 0),
+        ),
         items: {
           create: priced.lines.map((l, i) => {
-            const p = cart.items[i]!.product;
-            return {
-              productId: p.id,
-              name: p.name,
-              sku: p.sku,
+            const item = cart.items[i]!;
+            const amounts = {
               qty: l.qty,
               listPrice: l.price,
               unitPrice: l.unitPrice,
               lineTotal: l.lineTotal,
               couponShare: l.couponShare,
               gstRatePct: l.gstRatePct,
+            };
+            if (isPackItem(item)) {
+              const pack = describePack(item, pricing!);
+              return {
+                ...amounts,
+                packConfigId: item.packConfigId,
+                name: pack.name,
+                sku: pack.sku,
+                snapshot: {
+                  image: null,
+                  isHazmat: true,
+                  warrantyMonths: 12,
+                  tierPct: 0,
+                  configuration: pack.summary,
+                },
+              };
+            }
+            const p = item.product!;
+            return {
+              ...amounts,
+              productId: p.id,
+              name: p.name,
+              sku: p.sku,
               snapshot: {
                 image: p.images[0] ?? null,
                 isHazmat: p.isHazmat,
@@ -318,6 +371,7 @@ export async function changePaymentMethod(input: {
     const settings = await getSettings(tx);
     if (
       !isMethodAvailable(input.method, {
+        hasBuilderItems: order.items.some(isPackLine),
         total: order.total,
         codAllowed: await codAllowedAt(tx, pincode),
         codLimit: settings.codLimit,

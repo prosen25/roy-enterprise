@@ -1,14 +1,18 @@
 import Link from "next/link";
-import { LayoutDashboard, Package } from "lucide-react";
+import { BatteryCharging, LayoutDashboard, Package } from "lucide-react";
 import { features } from "@/lib/features";
 
 // Sidebar entries for later phases are added as modules ship (P5+).
 const ADMIN_NAV = [{ href: "/admin", label: "Dashboard", icon: LayoutDashboard }];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const nav = features.cart
-    ? [...ADMIN_NAV, { href: "/admin/orders", label: "Orders", icon: Package }]
-    : ADMIN_NAV;
+  const nav = [
+    ...ADMIN_NAV,
+    ...(features.cart ? [{ href: "/admin/orders", label: "Orders", icon: Package }] : []),
+    ...(features.packBuilder
+      ? [{ href: "/admin/pack-builder", label: "Pack Builder", icon: BatteryCharging }]
+      : []),
+  ];
   return (
     <div className="container flex flex-col gap-6 py-8 lg:flex-row">
       <aside className="lg:w-56 lg:shrink-0">

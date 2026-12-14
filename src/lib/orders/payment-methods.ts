@@ -26,13 +26,16 @@ export function paymentOptions(input: {
   total: number;
   codAllowed: boolean;
   codLimit: number;
+  /** Custom packs are built to order, so no Cash on Delivery (BR-PAY). */
+  hasBuilderItems?: boolean;
 }): PaymentOption[] {
   return PAYMENT_METHODS.map((method) => {
     let reason: string | undefined;
     if (method === "EMI" && input.total < EMI_MIN_TOTAL)
       reason = `Available on orders of ₹${EMI_MIN_TOTAL.toLocaleString("en-IN")} and above.`;
     if (method === "COD") {
-      if (input.total > input.codLimit)
+      if (input.hasBuilderItems) reason = "Not available for custom-built packs.";
+      else if (input.total > input.codLimit)
         reason = `Available up to ₹${input.codLimit.toLocaleString("en-IN")}.`;
       else if (!input.codAllowed) reason = "Not available for this PIN code.";
     }

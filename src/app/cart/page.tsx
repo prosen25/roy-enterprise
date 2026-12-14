@@ -19,9 +19,9 @@ export default async function CartPage() {
   const session = await auth();
   const view = await getCartView(await currentCartOwner());
   const [catalog, rules] = await Promise.all([loadCatalog(), getCompatRules()]);
-  const inCart = new Set(view.lines.map((l) => l.productId));
+  const inCart = new Set(view.lines.map((l) => l.key));
   const mismatches = cartMismatches(
-    catalog.filter((p) => inCart.has(p.id)),
+    [...catalog.filter((p) => inCart.has(p.id)), ...view.packs],
     rules,
   );
 

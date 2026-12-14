@@ -3,11 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
-import { NAV_LINKS } from "@/components/layout/nav-links";
+import { navLinks } from "@/components/layout/nav-links";
 import { CATEGORY_NAV } from "@/lib/catalog/taxonomy";
 import { logoutAction } from "@/server/actions/auth";
 
-export function MobileMenu({ signedIn }: { signedIn: boolean }) {
+export function MobileMenu({ signedIn, packBuilder }: { signedIn: boolean; packBuilder: boolean }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const item = "block rounded-md px-2 py-3 text-base font-medium text-white hover:bg-white/10";
@@ -51,7 +51,7 @@ export function MobileMenu({ signedIn }: { signedIn: boolean }) {
             </ul>
           </details>
           <ul className="flex flex-col">
-            {NAV_LINKS.map((l) => (
+            {navLinks(packBuilder).map((l) => (
               <li key={l.href}>
                 <Link href={l.href} onClick={close} className={item}>
                   {l.label}

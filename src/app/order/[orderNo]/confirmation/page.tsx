@@ -7,7 +7,7 @@ import { OrderSummary } from "@/components/cart/order-summary";
 import { formatINR } from "@/lib/catalog/price";
 import { formatDate } from "@/lib/orders/format";
 import { isAwaitingPayment } from "@/lib/orders/state";
-import { getOrder } from "@/server/orders/service";
+import { configurationOf, getOrder } from "@/server/orders/service";
 import { requireCartFeature, requireCustomer } from "@/server/session";
 
 export const metadata: Metadata = { title: "Order confirmed" };
@@ -43,6 +43,9 @@ export default async function ConfirmationPage({
             <li key={i.id} className="flex justify-between gap-4 py-2">
               <span>
                 {i.name} × {i.qty}
+                {configurationOf(i) && (
+                  <span className="block text-xs text-neutral-500">{configurationOf(i)}</span>
+                )}
               </span>
               <span className="tabular">{formatINR(i.lineTotal)}</span>
             </li>

@@ -8,16 +8,23 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { ProductImage } from "@/components/catalog/product-image";
 import { formatINR } from "@/lib/catalog/price";
-import { addToCartAction, type AddResult } from "@/server/actions/cart";
+import type { PackSpec } from "@/lib/battery-math/pack";
+import { addPackToCartAction, addToCartAction, type AddResult } from "@/server/actions/cart";
 
 type Added = Extract<AddResult, { ok: true }>;
 type CartContext = {
   /** False while FEATURE_CART is off, and for admins. */
   enabled: boolean;
   add: (productId: string, qty: number, opts?: { quiet?: boolean }) => Promise<boolean>;
+  /** One custom pack; the server validates and prices it. */
+  addPack: (spec: PackSpec) => Promise<boolean>;
 };
 
-const Ctx = createContext<CartContext>({ enabled: false, add: async () => false });
+const Ctx = createContext<CartContext>({
+  enabled: false,
+  add: async () => false,
+  addPack: async () => false,
+});
 export const useCart = () => useContext(Ctx);
 
 /** Holds the mini-cart drawer that opens after an add (FR-CRT-01). */
@@ -44,8 +51,19 @@ export function CartProvider({
     return true;
   }, []);
 
+  const addPack = useCallback<CartContext["addPack"]>(async (spec) => {
+    const r = await addPackToCartAction(spec);
+    if (!r.ok) {
+      toast.error(r.error);
+      return false;
+    }
+    if (r.added === 0) toast.info(`You can order up to ${r.qty} of one pack.`);
+    else setAdded(r);
+    return true;
+  }, []);
+
   return (
-    <Ctx.Provider value={{ enabled, add }}>
+    <Ctx.Provider value={{ enabled, add, addPack }}>
       {children}
       <Drawer.Root open={!!added} onOpenChange={(o) => !o && setAdded(null)}>
         <Drawer.Portal>
@@ -73,7 +91,9 @@ export function CartProvider({
             {added && (
               <>
                 <div className="flex gap-3">
-                  <ProductImage src={added.image} alt="" className="w-20 shrink-0 rounded-md" />
+                  {added.image && (
+                    <ProductImage src={added.image} alt="" className="w-20 shrink-0 rounded-md" />
+                  )}
                   <div className="text-sm">
                     <p className="font-semibold">{added.name}</p>
                     <p className="text-neutral-500">Quantity in cart: {added.qty}</p>

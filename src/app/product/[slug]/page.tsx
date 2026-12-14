@@ -22,6 +22,7 @@ import { ReviewForm } from "@/components/catalog/review-form";
 import { AddToCartPanel } from "@/components/cart/add-to-cart";
 import { CompatSection } from "@/components/guided/compat-section";
 import { features } from "@/lib/features";
+import { productKind } from "@/lib/battery-math";
 import { reviewEligibility } from "@/server/reviews";
 import { buildCompareRows } from "@/lib/catalog/compare";
 import { stockState } from "@/lib/catalog/types";
@@ -98,6 +99,16 @@ export default async function ProductPage({
     session?.user?.role === "CUSTOMER" &&
     (await reviewEligibility(session.user.id, p.id)) === "can-review";
   const returnTo = `/product/${p.slug}`;
+  // "Customise this pack" opens the Builder at the closest configuration (FR-CAT-05).
+  const customise =
+    features.packBuilder && productKind(p) === "pack" && p.capacityAh !== null
+      ? `/pack-builder?${new URLSearchParams({
+          v: String(p.nominalVoltage),
+          ah: String(p.capacityAh),
+          a: String(p.contDischargeA ?? 0),
+          chem: p.chemistry === "LFP" ? "LFP" : "NMC",
+        })}`
+      : null;
 
   const specRows = buildCompareRows([p]).filter(
     (r) => !["Price (incl. GST)", "MRP", "Rating", "Availability"].includes(r.label),
@@ -216,6 +227,11 @@ export default async function ProductPage({
                 signedIn={!!userId}
                 returnTo={returnTo}
               />
+            )}
+            {customise && (
+              <Button asChild variant="outline">
+                <Link href={customise}>Customise this pack</Link>
+              </Button>
             )}
             {p.priceOnRequest && (
               <Button asChild>

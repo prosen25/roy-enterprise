@@ -1,4 +1,4 @@
-// P0 Foundation + P1 Catalogue + P2 Cart, checkout and orders + P3 Guided selling. Later phases add models/fields in new migrations; nothing is removed.
+// P0 Foundation + P1 Catalogue + P2 Cart, checkout and orders + P3 Guided selling + P4 Pack Builder. Later phases add models/fields in new migrations; nothing is removed.
 generator client {
   provider        = "prisma-client-js"
   previewFeatures = ["postgresqlExtensions"]
@@ -50,6 +50,7 @@ model User {
   orders           Order[]
   redemptions      CouponRedemption[]
   notifications    Notification[]
+  packConfigs      PackConfig[]
 }
 
 model Address {
@@ -378,17 +379,21 @@ model Cart {
   updatedAt   DateTime   @updatedAt
 }
 
+/// Exactly one of productId (catalogue line) or packConfigId (Builder line) is set.
 model CartItem {
-  id        String   @id @default(cuid())
-  cartId    String
-  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
-  productId String
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  qty       Int
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String      @id @default(cuid())
+  cartId       String
+  cart         Cart        @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId    String?
+  product      Product?    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  packConfigId String?
+  packConfig   PackConfig? @relation(fields: [packConfigId], references: [id], onDelete: Cascade)
+  qty          Int
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
 
   @@unique([cartId, productId])
+  @@unique([cartId, packConfigId])
 }
 
 model Coupon {
@@ -466,24 +471,26 @@ model Order {
 }
 
 model OrderItem {
-  id          String   @id @default(cuid())
-  orderId     String
-  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId   String?
-  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
-  name        String
-  sku         String
-  qty         Int
+  id           String      @id @default(cuid())
+  orderId      String
+  order        Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String?
+  product      Product?    @relation(fields: [productId], references: [id], onDelete: SetNull)
+  packConfigId String?
+  packConfig   PackConfig? @relation(fields: [packConfigId], references: [id], onDelete: SetNull)
+  name         String
+  sku          String
+  qty          Int
   /// List price per unit before the quantity tier.
-  listPrice   Int
+  listPrice    Int
   /// Unit price after the quantity tier.
-  unitPrice   Int
-  lineTotal   Int
-  couponShare Int      @default(0)
-  gstRatePct  Int
-  /// { image, isHazmat, warrantyMonths, tierPct }
-  snapshot    Json
-  createdAt   DateTime @default(now())
+  unitPrice    Int
+  lineTotal    Int
+  couponShare  Int         @default(0)
+  gstRatePct   Int
+  /// { image, isHazmat, warrantyMonths, tierPct, configuration? } (configuration: Builder lines)
+  snapshot     Json
+  createdAt    DateTime    @default(now())
 
   @@index([orderId])
   @@index([productId])
@@ -548,4 +555,58 @@ model CompatibilityRule {
 
   @@unique([productAId, productBId])
   @@index([productBId])
+}
+
+// ───────────────────────── P4 — Custom Pack Builder ─────────────────────────
+
+model BuilderCellOption {
+  id         String       @id @default(cuid())
+  code       String       @unique
+  name       String
+  chemistry  Chemistry
+  prismatic  Boolean      @default(false)
+  nominalV   Decimal      @db.Decimal(5, 2)
+  capacityAh Decimal      @db.Decimal(7, 2)
+  maxA       Int
+  weightG    Int
+  /// Whole rupees, per cell, before margin and GST.
+  costRupees Int
+  widthMm    Int
+  depthMm    Int
+  heightMm   Int
+  isActive   Boolean      @default(true)
+  sortOrder  Int          @default(0)
+  configs    PackConfig[]
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+}
+
+/// One row (id "default") holding the price inputs of SPEC §6.3.
+model BuilderPricing {
+  id        String   @id @default("default")
+  inputs    Json
+  updatedAt DateTime @updatedAt
+}
+
+/// Never edited after creation. With a userId it is a saved design; without one it is the
+/// snapshot behind a cart or order line.
+model PackConfig {
+  id           String            @id @default(cuid())
+  shareCode    String            @unique
+  userId       String?
+  user         User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cellOptionId String
+  cell         BuilderCellOption @relation(fields: [cellOptionId], references: [id])
+  series       Int
+  parallel     Int
+  targetA      Float
+  bmsA         Int
+  bmsType      String
+  casing       String
+  connector    String
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+  createdAt    DateTime          @default(now())
+
+  @@index([userId, createdAt])
 }

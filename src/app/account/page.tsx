@@ -29,6 +29,7 @@ export default async function AccountPage({
         ]
       : []),
     ["/account/wishlist", "My wishlist"],
+    ...(features.packBuilder ? [["/account/pack-configs", "Saved packs"]] : []),
   ] as [string, string][];
 
   return (

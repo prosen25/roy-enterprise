@@ -55,6 +55,7 @@ function customLink(input: FinderInput) {
     v: String(need.voltageV),
     ah: String(need.capacityAh),
     a: String(need.currentA),
+    ...(input.chemistry === "ANY" ? {} : { chem: input.chemistry }),
   })}`;
 }
 

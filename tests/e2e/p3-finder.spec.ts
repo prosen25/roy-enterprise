@@ -29,8 +29,7 @@ test.describe("p3-finder", () => {
     expect(await matches.count()).toBeLessThanOrEqual(3);
     await expect(matches.first().getByRole("heading", { name: "Why this?" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Talk to us" })).toBeVisible();
-    // The Pack Builder button waits for P4.
-    await expect(page.getByRole("link", { name: /Build a custom pack/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Build a custom pack/ })).toBeVisible();
 
     // Answers live in the URL, so a reload keeps the result.
     await page.reload();

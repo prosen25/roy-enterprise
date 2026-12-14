@@ -5,7 +5,11 @@ import { StatusTimeline } from "@/components/orders/status-timeline";
 import { formatINR } from "@/lib/catalog/price";
 import { formatDateTime } from "@/lib/orders/format";
 import { PAYMENT_LABELS } from "@/lib/orders/payment-methods";
-import type { OrderWithDetails, ShippingAddress } from "@/server/orders/service";
+import {
+  configurationOf,
+  type OrderWithDetails,
+  type ShippingAddress,
+} from "@/server/orders/service";
 
 const Panel = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="rounded-lg border border-border bg-white p-5 shadow-card">
@@ -26,6 +30,9 @@ export function OrderDetail({ order }: { order: OrderWithDetails }) {
               <li key={i.id} className="flex justify-between gap-4 py-2">
                 <span>
                   {i.name} × {i.qty}
+                  {configurationOf(i) && (
+                    <span className="block text-xs">{configurationOf(i)}</span>
+                  )}
                   <span className="block text-xs text-neutral-500">
                     SKU {i.sku} · {formatINR(i.unitPrice)} each
                   </span>

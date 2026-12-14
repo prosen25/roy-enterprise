@@ -66,6 +66,30 @@ export async function addToCartAction(productId: string, qty: number): Promise<A
   }
 }
 
+export async function addPackToCartAction(spec: unknown): Promise<AddResult> {
+  if (!features.cart || !features.packBuilder) return { ok: false, error: CANNOT_SHOP };
+  const owner = await cartOwnerForWrite();
+  if (!owner) return { ok: false, error: CANNOT_SHOP };
+  try {
+    const r = await cart.addPackToCart(owner, spec, 1);
+    const view = await cart.getCartView(owner);
+    revalidatePath("/", "layout");
+    return {
+      ok: true,
+      name: r.name,
+      image: null,
+      added: r.added,
+      qty: r.qty,
+      capped: r.capped,
+      count: view.count,
+      total: view.totals.subtotal - view.totals.tierDiscount,
+    };
+  } catch (e) {
+    if (e instanceof cart.CartError) return { ok: false, error: e.message };
+    throw e;
+  }
+}
+
 export async function setQtyAction(productId: string, qty: number) {
   return mutate(false, async (owner) => {
     const r = await cart.setQty(owner, productId, qty);
@@ -112,10 +136,16 @@ export async function checkCartPinAction(pin: string): Promise<CartPinResult> {
     status: "ok",
     city: row.city,
     etaDate: estimateDelivery(new Date(), row.etaDays).toISOString(),
-    blocked: row.hazmatAllowed
-      ? []
-      : items.filter((i) => i.product.isHazmat).map((i) => i.product.name),
+    blocked: row.hazmatAllowed ? [] : await hazmatNames(items),
   };
+}
+
+async function hazmatNames(items: cart.CartItemRow[]) {
+  const pricing = await cart.pricingFor(items);
+  return items.flatMap((i) => {
+    if (cart.isPackItem(i)) return [cart.describePack(i, pricing!).name];
+    return i.product!.isHazmat ? [i.product!.name] : [];
+  });
 }
 
 export async function reorderAction(orderId: string): Promise<ActionResult> {

@@ -7,7 +7,7 @@ import { formatINR } from "@/lib/catalog/price";
 import { prisma } from "@/lib/prisma";
 import { PAYMENT_LABELS, paymentOptions } from "@/lib/orders/payment-methods";
 import { isAwaitingPayment } from "@/lib/orders/state";
-import { getOrder, type ShippingAddress } from "@/server/orders/service";
+import { getOrder, isPackLine, type ShippingAddress } from "@/server/orders/service";
 import { requireCartFeature, requireCustomer } from "@/server/session";
 import { getSettings } from "@/server/settings";
 
@@ -28,6 +28,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ orderI
     total: order.total,
     codAllowed: !!pin?.codAllowed,
     codLimit: (await getSettings()).codLimit,
+    hasBuilderItems: order.items.some(isPackLine),
   });
   const failed = order.status === "PAYMENT_FAILED";
   const lastFailure = order.events.filter((e) => e.status === "PAYMENT_FAILED").pop();
