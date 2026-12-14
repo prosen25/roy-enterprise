@@ -28,7 +28,9 @@ import {
   pricingFor,
   toPriceLine,
 } from "@/server/cart";
+import { writeAudit } from "@/server/admin/audit";
 import { getSettings } from "@/server/settings";
+import { notifyBackInStock } from "@/server/stock";
 
 type Tx = Prisma.TransactionClient;
 
@@ -102,6 +104,7 @@ async function returnStock(tx: Tx, items: LockedOrder["items"]) {
       where: { id: i.productId },
       data: { stock: { increment: i.qty } },
     });
+    await notifyBackInStock(tx, i.productId);
   }
 }
 
@@ -323,7 +326,12 @@ export async function completePayment(input: {
   const attempt = (simulate: PaymentOutcome, failureNote: string) =>
     transaction(async (tx) => {
       const order = await lockOrder(tx, input.orderId, input.userId);
-      if (!isAwaitingPayment(order.status) || order.paymentMethod === "COD")
+      // Cash and bank transfers are never confirmed by the customer's own screen.
+      if (
+        !isAwaitingPayment(order.status) ||
+        order.paymentMethod === "COD" ||
+        order.paymentMethod === "BANK_TRANSFER"
+      )
         throw new OrderError("This order is not awaiting payment.");
       const charge = await paymentProvider.charge({
         orderNo: order.orderNo,
@@ -506,6 +514,33 @@ export async function simulateDelivery(orderId: string) {
   let status = await advanceOrder(orderId);
   while (status !== "DELIVERED") status = await advanceOrder(orderId);
   return status;
+}
+
+/** The money has arrived (SPEC §7.4). Only an admin can say so. */
+export async function markBankTransferPaid(orderId: string, actorId: string) {
+  return transaction(async (tx) => {
+    const order = await lockOrder(tx, orderId);
+    if (order.paymentMethod !== "BANK_TRANSFER" || !isAwaitingPayment(order.status))
+      throw new OrderError("This order is not waiting for a bank transfer.");
+    await confirm(tx, order, true, "Bank transfer received");
+    await tx.payment.create({
+      data: {
+        orderId: order.id,
+        method: order.paymentMethod,
+        amount: order.total,
+        status: "SUCCESS",
+        mockRef: `BANK-${order.orderNo}`,
+      },
+    });
+    await writeAudit(tx, actorId, {
+      action: "MARK_PAID",
+      entity: "Order",
+      entityId: order.id,
+      before: { status: order.status, paymentStatus: order.paymentStatus },
+      after: { status: "CONFIRMED", paymentStatus: "PAID" },
+    });
+    return { orderNo: order.orderNo };
+  });
 }
 
 /** There are no scheduled jobs: the 24-hour auto-cancel is applied when orders are read. */

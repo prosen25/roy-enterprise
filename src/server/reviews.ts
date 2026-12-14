@@ -1,4 +1,18 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+
+/** The product's rating counts visible reviews only. */
+export async function updateRating(tx: Prisma.TransactionClient, productId: string) {
+  const agg = await tx.review.aggregate({
+    where: { productId, isHidden: false },
+    _avg: { rating: true },
+    _count: { _all: true },
+  });
+  await tx.product.update({
+    where: { id: productId },
+    data: { ratingAvg: Number((agg._avg.rating ?? 0).toFixed(2)), ratingCount: agg._count._all },
+  });
+}
 
 export type ReviewEligibility = "can-review" | "already-reviewed" | "not-purchased";
 
@@ -27,17 +41,6 @@ export async function createReview(
     throw new Error("Not eligible to review this product.");
   await prisma.$transaction(async (tx) => {
     await tx.review.create({ data: { ...data, userId, productId, isVerifiedBuyer: true } });
-    const agg = await tx.review.aggregate({
-      where: { productId, isHidden: false },
-      _avg: { rating: true },
-      _count: { _all: true },
-    });
-    await tx.product.update({
-      where: { id: productId },
-      data: {
-        ratingAvg: Number((agg._avg.rating ?? 0).toFixed(2)),
-        ratingCount: agg._count._all,
-      },
-    });
+    await updateRating(tx, productId);
   });
 }

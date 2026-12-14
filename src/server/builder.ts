@@ -15,6 +15,7 @@ import {
   type PackSpec,
 } from "@/lib/battery-math/pack";
 import { packSpecSchema } from "@/lib/builder/params";
+import { writeAudit } from "@/server/admin/audit";
 
 type Db = Prisma.TransactionClient;
 
@@ -187,26 +188,6 @@ export const cellSchema = z.object({
 });
 export type CellInput = z.infer<typeof cellSchema>;
 
-const audit = (
-  db: Db,
-  actorId: string,
-  action: "CREATE" | "UPDATE",
-  entity: string,
-  entityId: string,
-  before: unknown,
-  after: unknown,
-) =>
-  db.auditLog.create({
-    data: {
-      actorId,
-      action,
-      entity,
-      entityId,
-      before: (before ?? undefined) as Prisma.InputJsonValue | undefined,
-      after: after as Prisma.InputJsonValue,
-    },
-  });
-
 export async function updatePricing(actorId: string, input: unknown) {
   const parsed = pricingSchema.safeParse(input);
   if (!parsed.success) throw new BuilderError("Every price input needs a number of 0 or more.");
@@ -217,7 +198,13 @@ export async function updatePricing(actorId: string, input: unknown) {
       update: { inputs: parsed.data },
       create: { id: "default", inputs: parsed.data },
     });
-    await audit(tx, actorId, "UPDATE", "BuilderPricing", "default", before?.inputs, parsed.data);
+    await writeAudit(tx, actorId, {
+      action: "UPDATE",
+      entity: "BuilderPricing",
+      entityId: "default",
+      before: before?.inputs,
+      after: parsed.data,
+    });
   });
 }
 
@@ -235,15 +222,13 @@ export async function saveCell(actorId: string, input: unknown, id?: string) {
       const row = before
         ? await tx.builderCellOption.update({ where: { id: before.id }, data: parsed.data })
         : await tx.builderCellOption.create({ data: { ...parsed.data, sortOrder: 100 } });
-      await audit(
-        tx,
-        actorId,
-        before ? "UPDATE" : "CREATE",
-        "BuilderCellOption",
-        row.id,
-        before && toCell(before),
-        parsed.data,
-      );
+      await writeAudit(tx, actorId, {
+        action: before ? "UPDATE" : "CREATE",
+        entity: "BuilderCellOption",
+        entityId: row.id,
+        before: before && toCell(before),
+        after: parsed.data,
+      });
     });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")

@@ -38,13 +38,14 @@ export async function notifyMe(productId: string): Promise<ToggleResult> {
   if (!session?.user?.id) return { ok: false, reason: "login" };
   const product = await prisma.product.findUnique({
     where: { id: productId },
-    select: { id: true, stock: true },
+    select: { id: true },
   });
   if (!product) return { ok: false, reason: "not-found" };
   const userId = session.user.id;
   await prisma.stockAlert.upsert({
     where: { userId_productId: { userId, productId } },
-    update: {},
+    // Asking again after being told waits for the next restock.
+    update: { notifiedAt: null },
     create: { userId, productId },
   });
   return { ok: true, active: true };

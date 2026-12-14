@@ -19,3 +19,10 @@ export const DEMO_ACCOUNTS = [
   { email: "newco@demo.roy", name: "NewCo", role: "CUSTOMER", persona: "Company sign-up pending" },
   { email: "admin@demo.roy", name: "Admin", role: "ADMIN", persona: "Roy staff" },
 ] as const;
+
+/**
+ * The accounts offered for one-click sign-in. The admin is left out unless `DEMO_ADMIN_LOGIN` is
+ * "true" (local development and CI only), so a public site never hands out the console.
+ */
+export const demoLogins = () =>
+  DEMO_ACCOUNTS.filter((a) => a.role !== "ADMIN" || process.env.DEMO_ADMIN_LOGIN === "true");

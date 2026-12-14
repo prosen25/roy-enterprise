@@ -76,9 +76,9 @@ export async function logoutAction() {
 
 /** "Try a demo account" picker (SPEC §1.3). Only whitelisted demo emails are accepted. */
 export async function demoLoginAction(formData: FormData) {
-  const { DEMO_ACCOUNTS, DEMO_PASSWORD } = await import("@/lib/demo-accounts");
+  const { demoLogins, DEMO_PASSWORD } = await import("@/lib/demo-accounts");
   const email = String(formData.get("email") ?? "");
-  if (!DEMO_ACCOUNTS.some((a) => a.email === email)) redirect("/login");
+  if (!demoLogins().some((a) => a.email === email)) redirect("/login");
   const res = await startSession(
     email,
     DEMO_PASSWORD,

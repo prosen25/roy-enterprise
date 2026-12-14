@@ -30,8 +30,11 @@ pnpm dev
 
 ## Demo accounts
 
-`ravi@demo.roy`, `priya@demo.roy`, `admin@demo.roy` (and others in `src/lib/demo-accounts.ts`); password `Demo@1234`.
+`ravi@demo.roy`, `priya@demo.roy` (and others in `src/lib/demo-accounts.ts`); password `Demo@1234`.
 Use the "Try a demo account" picker on `/login`.
+
+`admin@demo.roy` uses the same password locally, and is in the picker only when `DEMO_ADMIN_LOGIN=true`.
+On a public deployment leave that unset and seed with a private `ADMIN_PASSWORD`.
 
 ## Deploying (Vercel + Neon)
 

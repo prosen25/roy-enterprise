@@ -9,6 +9,7 @@ import { estimateDelivery } from "@/lib/catalog/delivery";
 import { addressSchema, fieldErrors } from "@/lib/validation/orders";
 import { addressSelect } from "@/server/address";
 import { PACK_LEAD_DAYS } from "@/lib/battery-math/pack";
+import { writeAudit } from "@/server/admin/audit";
 import { describePack, findCart, isPackItem, pricingFor } from "@/server/cart";
 import * as orders from "@/server/orders/service";
 import { customerId } from "@/server/session";
@@ -168,10 +169,14 @@ export async function cancelOrderAction(orderId: string, reason: string) {
 
 // ───────── Admin (every action re-checks the role; NFR-04)
 
-async function runAdmin(fn: () => Promise<unknown>): Promise<{ ok: boolean; error?: string }> {
-  if (!isAdmin((await auth())?.user?.role)) return { ok: false, error: "Not allowed." };
+async function runAdmin(
+  fn: (actorId: string) => Promise<unknown>,
+): Promise<{ ok: boolean; error?: string }> {
+  const session = await auth();
+  if (!session?.user?.id || !isAdmin(session.user.role))
+    return { ok: false, error: "Not allowed." };
   try {
-    await fn();
+    await fn(session.user.id);
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (e) {
@@ -180,14 +185,44 @@ async function runAdmin(fn: () => Promise<unknown>): Promise<{ ok: boolean; erro
   }
 }
 
+/** Order changes go in the audit log with the status before and after. */
+async function audited(
+  actorId: string,
+  orderId: string,
+  action: string,
+  change: () => Promise<unknown>,
+) {
+  const status = () =>
+    prisma.order.findUnique({ where: { id: orderId }, select: { status: true } });
+  const before = await status();
+  await change();
+  await writeAudit(prisma, actorId, {
+    action,
+    entity: "Order",
+    entityId: orderId,
+    before,
+    after: await status(),
+  });
+}
+
 export async function advanceOrderAction(orderId: string) {
-  return runAdmin(() => orders.advanceOrder(orderId));
+  return runAdmin((actor) =>
+    audited(actor, orderId, "ADVANCE", () => orders.advanceOrder(orderId)),
+  );
 }
 
 export async function simulateDeliveryAction(orderId: string) {
-  return runAdmin(() => orders.simulateDelivery(orderId));
+  return runAdmin((actor) =>
+    audited(actor, orderId, "SIMULATE_DELIVERY", () => orders.simulateDelivery(orderId)),
+  );
 }
 
 export async function adminCancelAction(orderId: string, reason: string) {
-  return runAdmin(() => orders.cancelOrder({ orderId, reason, by: "ADMIN" }));
+  return runAdmin((actor) =>
+    audited(actor, orderId, "CANCEL", () => orders.cancelOrder({ orderId, reason, by: "ADMIN" })),
+  );
+}
+
+export async function markPaidAction(orderId: string) {
+  return runAdmin((actor) => orders.markBankTransferPaid(orderId, actor));
 }

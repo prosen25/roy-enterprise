@@ -356,6 +356,9 @@ export async function getWishlistProductIds(userId: string | undefined): Promise
 
 export async function getStockAlertProductIds(userId: string | undefined): Promise<Set<string>> {
   if (!userId) return new Set();
-  const rows = await prisma.stockAlert.findMany({ where: { userId }, select: { productId: true } });
+  const rows = await prisma.stockAlert.findMany({
+    where: { userId, notifiedAt: null },
+    select: { productId: true },
+  });
   return new Set(rows.map((r) => r.productId));
 }

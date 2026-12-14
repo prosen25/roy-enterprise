@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
-import { APPLICATIONS, APPLICATION_META, CATEGORY_NAV } from "@/lib/catalog/taxonomy";
+import { APPLICATIONS, APPLICATION_META, type CategoryNav } from "@/lib/catalog/taxonomy";
 
 /** Desktop mega-menu (FR-CAT-01): categories with sub-links, plus "Shop by application". */
-export function MegaMenu() {
+export function MegaMenu({ categories }: { categories: CategoryNav[] }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const root = useRef<HTMLDivElement>(null);
@@ -47,7 +47,7 @@ export function MegaMenu() {
         >
           <div className="container grid gap-8 py-6 lg:grid-cols-[1fr_16rem]">
             <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4" aria-label="Categories">
-              {CATEGORY_NAV.map((c) => (
+              {categories.map((c) => (
                 <li key={c.slug}>
                   <Link
                     href={`/shop/${c.slug}`}

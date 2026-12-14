@@ -3,7 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OrderDetail } from "@/components/orders/order-detail";
 import { prisma } from "@/lib/prisma";
-import { canAdminCancel, hasInvoice, nextFulfilmentStatus } from "@/lib/orders/state";
+import {
+  canAdminCancel,
+  hasInvoice,
+  isAwaitingPayment,
+  nextFulfilmentStatus,
+} from "@/lib/orders/state";
 import { getOrder } from "@/server/orders/service";
 import { requireCartFeature } from "@/server/session";
 import { AdminOrderActions } from "./admin-order-actions";
@@ -40,6 +45,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
         orderId={order.id}
         canAdvance={!!nextFulfilmentStatus(order.status)}
         canCancel={canAdminCancel(order.status)}
+        canMarkPaid={order.paymentMethod === "BANK_TRANSFER" && isAwaitingPayment(order.status)}
       />
       <OrderDetail order={order} />
     </div>

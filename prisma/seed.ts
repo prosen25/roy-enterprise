@@ -5,6 +5,7 @@ import { seedP1 } from "./seed/p1-catalog";
 import { seedP2 } from "./seed/p2-orders";
 import { seedP3 } from "./seed/p3-compat";
 import { seedP4 } from "./seed/p4-builder";
+import { seedP5 } from "./seed/p5-admin";
 
 // Seeds run in phase order; seeding up to phase N gives a working demo of phase N (PLAN §2.2).
 // Idempotent: re-running resets catalogue stock and prices to the seed values.
@@ -25,6 +26,8 @@ async function main() {
   console.log(`Seeded: p3-compat (${p3.rules} compatibility overrides)`);
   const p4 = await seedP4(prisma);
   console.log(`Seeded: p4-builder (${p4.cells} cell options, pricing, 1 saved pack)`);
+  const p5 = await seedP5(prisma);
+  console.log(`Seeded: p5-admin (${p5.enquiries} enquiries; Ravi is waiting for ${p5.alert})`);
 }
 
 main()

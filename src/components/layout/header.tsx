@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Heart, Search, ShoppingCart, User } from "lucide-react";
 import { HeaderSearch } from "@/components/layout/header-search";
 import { MegaMenu } from "@/components/layout/mega-menu";
+import { navCategories } from "@/server/catalog/nav";
 import { auth } from "@/auth";
 import { features } from "@/lib/features";
 import { prisma } from "@/lib/prisma";
@@ -37,6 +38,7 @@ export async function Header() {
   const links = navLinks(features.packBuilder).filter(
     (l) => !features.packBuilder || !CROWDED_OUT.includes(l.href),
   );
+  const categories = await navCategories();
   const count = features.cart ? await cartCount(await currentCartOwner()) : 0;
   const bell = features.cart && user && !isAdmin ? await loadNotifications(user.id) : null;
 
@@ -46,7 +48,7 @@ export async function Header() {
         <Logo light />
 
         <nav aria-label="Primary" className="ml-4 hidden items-center lg:flex">
-          <MegaMenu />
+          <MegaMenu categories={categories} />
           <ul className="flex items-center gap-1">
             {links.map((l) => (
               // The header only has room for every link on wide screens; the footer has the rest.
@@ -138,7 +140,11 @@ export async function Header() {
               <span className="sr-only">Cart (coming soon)</span>
             </span>
           )}
-          <MobileMenu packBuilder={features.packBuilder} signedIn={!!user} />
+          <MobileMenu
+            categories={categories}
+            packBuilder={features.packBuilder}
+            signedIn={!!user}
+          />
         </div>
       </div>
     </header>

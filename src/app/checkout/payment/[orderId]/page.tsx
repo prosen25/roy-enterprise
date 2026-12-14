@@ -20,7 +20,10 @@ export default async function PaymentPage({ params }: { params: Promise<{ orderI
   const user = await requireCustomer(`/checkout/payment/${orderId}`);
   const order = await getOrder({ id: orderId }, user.id);
   if (!order) notFound();
-  if (!isAwaitingPayment(order.status)) redirect(`/account/orders/${order.orderNo}`);
+  // A bank transfer is confirmed by an admin, not on this screen.
+  const method = order.paymentMethod;
+  if (!isAwaitingPayment(order.status) || method === "BANK_TRANSFER")
+    redirect(`/account/orders/${order.orderNo}`);
 
   const { pincode } = order.shippingAddress as ShippingAddress;
   const pin = await prisma.pinCode.findUnique({ where: { pincode } });
@@ -61,7 +64,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ orderI
         <CardContent>
           <PaymentPanel
             orderId={order.id}
-            method={order.paymentMethod}
+            method={method}
             total={order.total}
             failed={failed}
             options={options}

@@ -5,7 +5,7 @@ import { auth } from "@/auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
+import { demoLogins } from "@/lib/demo-accounts";
 import { demoLoginAction } from "@/server/actions/auth";
 import { LoginForm } from "./login-form";
 
@@ -52,7 +52,7 @@ export default async function LoginPage({
         </CardHeader>
         <CardContent>
           <ul className="space-y-2">
-            {DEMO_ACCOUNTS.map((a) => (
+            {demoLogins().map((a) => (
               <li key={a.email}>
                 <form action={demoLoginAction}>
                   <input type="hidden" name="email" value={a.email} />

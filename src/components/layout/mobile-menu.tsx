@@ -4,10 +4,18 @@ import { useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { navLinks } from "@/components/layout/nav-links";
-import { CATEGORY_NAV } from "@/lib/catalog/taxonomy";
+import type { CategoryNav } from "@/lib/catalog/taxonomy";
 import { logoutAction } from "@/server/actions/auth";
 
-export function MobileMenu({ signedIn, packBuilder }: { signedIn: boolean; packBuilder: boolean }) {
+export function MobileMenu({
+  signedIn,
+  packBuilder,
+  categories,
+}: {
+  signedIn: boolean;
+  packBuilder: boolean;
+  categories: CategoryNav[];
+}) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const item = "block rounded-md px-2 py-3 text-base font-medium text-white hover:bg-white/10";
@@ -37,7 +45,7 @@ export function MobileMenu({ signedIn, packBuilder }: { signedIn: boolean; packB
                   All products
                 </Link>
               </li>
-              {CATEGORY_NAV.map((c) => (
+              {categories.map((c) => (
                 <li key={c.slug}>
                   <Link
                     href={`/shop/${c.slug}`}

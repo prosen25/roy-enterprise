@@ -7,6 +7,7 @@ import { toast } from "@/components/ui/toast";
 import {
   adminCancelAction,
   advanceOrderAction,
+  markPaidAction,
   simulateDeliveryAction,
 } from "@/server/actions/checkout";
 
@@ -14,10 +15,12 @@ export function AdminOrderActions({
   orderId,
   canAdvance,
   canCancel,
+  canMarkPaid,
 }: {
   orderId: string;
   canAdvance: boolean;
   canCancel: boolean;
+  canMarkPaid: boolean;
 }) {
   const [pending, start] = useTransition();
   const [reason, setReason] = useState("");
@@ -32,6 +35,11 @@ export function AdminOrderActions({
 
   return (
     <div className="flex flex-wrap items-end gap-3">
+      {canMarkPaid && (
+        <Button disabled={pending} onClick={() => run(() => markPaidAction(orderId))}>
+          Mark bank transfer paid
+        </Button>
+      )}
       {canAdvance && (
         <>
           <Button disabled={pending} onClick={() => run(() => advanceOrderAction(orderId))}>

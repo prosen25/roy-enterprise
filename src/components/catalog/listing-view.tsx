@@ -6,7 +6,6 @@ import { ProductCard } from "@/components/catalog/product-card";
 import { FilterPanel } from "@/components/catalog/filter-panel";
 import { FilterDrawer } from "@/components/catalog/filter-drawer";
 import { SortSelect } from "@/components/catalog/sort-select";
-import { CATEGORY_NAV } from "@/lib/catalog/taxonomy";
 import {
   APPLICATION_META,
   CELL_FORMAT_LABEL,
@@ -202,13 +201,13 @@ export function ListingView({
                   Not sure what you need? Try the Battery Finder
                 </Link>
                 <ul className="flex flex-wrap justify-center gap-2" aria-label="Popular categories">
-                  {CATEGORY_NAV.map((c) => (
-                    <li key={c.slug}>
+                  {Object.entries(categoryNames).map(([slug, name]) => (
+                    <li key={slug}>
                       <Link
-                        href={`/shop/${c.slug}`}
+                        href={`/shop/${slug}`}
                         className="rounded-full bg-primary-100 px-3 py-1 text-xs font-semibold text-primary-700"
                       >
-                        {c.name}
+                        {name}
                       </Link>
                     </li>
                   ))}

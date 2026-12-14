@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BatteryLevel } from "@/components/ui/battery-level";
 import { ProductCard } from "@/components/catalog/product-card";
 import { RecentlyViewed } from "@/components/catalog/recently-viewed";
-import { APPLICATIONS, APPLICATION_META, CATEGORY_NAV } from "@/lib/catalog/taxonomy";
+import { APPLICATIONS, APPLICATION_META } from "@/lib/catalog/taxonomy";
+import { navCategories } from "@/server/catalog/nav";
 import { sortProducts } from "@/lib/catalog/filters";
 import { getWishlistProductIds, loadCatalog } from "@/server/catalog/queries";
 
@@ -16,6 +17,7 @@ export default async function HomePage() {
     loadCatalog(),
     getWishlistProductIds(session?.user?.id),
   ]);
+  const categories = await navCategories();
   const featured = sortProducts(
     catalog.filter((p) => p.isFeatured && p.stock > 0),
     "rating",
@@ -56,7 +58,7 @@ export default async function HomePage() {
           Shop by category
         </h2>
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {CATEGORY_NAV.map((c) => (
+          {categories.map((c) => (
             <li key={c.slug}>
               <Link
                 href={`/shop/${c.slug}`}

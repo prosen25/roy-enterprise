@@ -2,7 +2,9 @@
 export const PAYMENT_METHODS = ["UPI", "CARD", "NETBANKING", "WALLET", "EMI", "COD"] as const;
 export type PaymentMethodCode = (typeof PAYMENT_METHODS)[number];
 
-export const PAYMENT_LABELS: Record<PaymentMethodCode, string> = {
+/** Includes bank transfer, which only business accounts (P6) can choose. */
+export const PAYMENT_LABELS: Record<PaymentMethodCode | "BANK_TRANSFER", string> = {
+  BANK_TRANSFER: "Bank transfer",
   UPI: "UPI",
   CARD: "Credit / debit card",
   NETBANKING: "Net banking",

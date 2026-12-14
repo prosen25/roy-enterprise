@@ -1,4 +1,4 @@
-// P0 Foundation + P1 Catalogue + P2 Cart, checkout and orders + P3 Guided selling + P4 Pack Builder. Later phases add models/fields in new migrations; nothing is removed.
+// P0 Foundation + P1 Catalogue + P2 Cart, checkout and orders + P3 Guided selling + P4 Pack Builder + P5 Admin. Later phases add models/fields in new migrations; nothing is removed.
 generator client {
   provider        = "prisma-client-js"
   previewFeatures = ["postgresqlExtensions"]
@@ -84,6 +84,8 @@ model Enquiry {
   status    EnquiryStatus @default(NEW)
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
+
+  @@index([status, createdAt])
 }
 
 model Setting {
@@ -109,6 +111,7 @@ model AuditLog {
 
   @@index([entity, entityId])
   @@index([actorId])
+  @@index([createdAt])
 }
 
 // ───────────────────────── P1 — Catalogue and discovery ─────────────────────────
@@ -341,6 +344,8 @@ enum PaymentMethod {
   WALLET
   EMI
   COD
+  /// Business customers only (P6); an admin marks it paid.
+  BANK_TRANSFER
 }
 
 enum PaymentStatus {
@@ -468,6 +473,8 @@ model Order {
 
   @@index([userId, createdAt])
   @@index([status])
+  @@index([createdAt])
+  @@index([paymentMethod, status])
 }
 
 model OrderItem {
@@ -536,6 +543,7 @@ model Notification {
   createdAt         DateTime  @default(now())
 
   @@index([userId, createdAt])
+  @@index([createdAt])
 }
 
 // ───────────────────────── P3 — Guided selling ─────────────────────────
