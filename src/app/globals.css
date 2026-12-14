@@ -38,3 +38,10 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* Keep the footer clear of the product page's sticky "Add to cart" bar on small screens. */
+@media (max-width: 1023px) {
+  body:has([data-sticky-buy]) footer {
+    padding-bottom: 4.5rem;
+  }
+}

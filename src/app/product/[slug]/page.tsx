@@ -18,6 +18,10 @@ import { ProductTabs } from "@/components/catalog/product-tabs";
 import { ReviewsSection } from "@/components/catalog/reviews-section";
 import { Markdown } from "@/components/catalog/markdown";
 import { RecentlyViewed, TrackView } from "@/components/catalog/recently-viewed";
+import { ReviewForm } from "@/components/catalog/review-form";
+import { AddToCartPanel } from "@/components/cart/add-to-cart";
+import { features } from "@/lib/features";
+import { reviewEligibility } from "@/server/reviews";
 import { buildCompareRows } from "@/lib/catalog/compare";
 import { stockState } from "@/lib/catalog/types";
 import {
@@ -88,6 +92,10 @@ export default async function ProductPage({
     getStockAlertProductIds(userId),
   ]);
   const out = stockState(p) === "out";
+  const canReview =
+    features.cart &&
+    session?.user?.role === "CUSTOMER" &&
+    (await reviewEligibility(session.user.id, p.id)) === "can-review";
   const returnTo = `/product/${p.slug}`;
 
   const specRows = buildCompareRows([p]).filter(
@@ -188,6 +196,16 @@ export default async function ProductPage({
           <StockStatus product={p} />
 
           <VariantSelector current={p} variants={variants} />
+
+          {!p.priceOnRequest && (
+            <AddToCartPanel
+              key={p.id}
+              productId={p.id}
+              name={p.name}
+              stock={p.stock}
+              price={p.price}
+            />
+          )}
 
           <div className="flex flex-wrap items-center gap-3">
             {out && !p.priceOnRequest && (
@@ -302,14 +320,17 @@ export default async function ProductPage({
               id: "reviews",
               label: `Reviews (${p.ratingCount})`,
               content: (
-                <ReviewsSection
-                  slug={p.slug}
-                  avg={p.ratingAvg}
-                  count={p.ratingCount}
-                  breakdown={breakdown}
-                  reviews={reviews}
-                  sort={reviewSort}
-                />
+                <div className="space-y-6">
+                  {canReview && <ReviewForm productId={p.id} />}
+                  <ReviewsSection
+                    slug={p.slug}
+                    avg={p.ratingAvg}
+                    count={p.ratingCount}
+                    breakdown={breakdown}
+                    reviews={reviews}
+                    sort={reviewSort}
+                  />
+                </div>
               ),
             },
           ]}

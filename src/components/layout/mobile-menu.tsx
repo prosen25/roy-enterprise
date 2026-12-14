@@ -5,8 +5,9 @@ import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { NAV_LINKS } from "@/components/layout/nav-links";
 import { CATEGORY_NAV } from "@/lib/catalog/taxonomy";
+import { logoutAction } from "@/server/actions/auth";
 
-export function MobileMenu() {
+export function MobileMenu({ signedIn }: { signedIn: boolean }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const item = "block rounded-md px-2 py-3 text-base font-medium text-white hover:bg-white/10";
@@ -62,6 +63,16 @@ export function MobileMenu() {
                 Wishlist
               </Link>
             </li>
+            {signedIn && (
+              // Narrow phones have no room for this in the header bar.
+              <li className="sm:hidden">
+                <form action={logoutAction}>
+                  <button type="submit" className={`${item} w-full text-left`}>
+                    Log out
+                  </button>
+                </form>
+              </li>
+            )}
           </ul>
         </nav>
       )}

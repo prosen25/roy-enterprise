@@ -17,7 +17,7 @@ export default defineConfig({
     {
       name: "mobile",
       use: { ...devices["Pixel 7"] },
-      testMatch: /(p0-layout|p1-browse)\.spec\.ts/,
+      testMatch: /(p0-layout|p1-browse|p2-fees)\.spec\.ts/,
     },
   ],
   webServer: process.env.E2E_BASE_URL

@@ -6,6 +6,8 @@ export default defineConfig({
   test: {
     include: ["tests/unit/**/*.test.ts", "tests/integration/**/*.test.ts"],
     testTimeout: 20_000,
+    // Integration tests share one database; running files one at a time keeps them independent.
+    fileParallelism: false,
     environment: "node",
   },
 });

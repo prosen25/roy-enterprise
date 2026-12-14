@@ -18,6 +18,7 @@ jobs:
       DIRECT_URL: postgresql://roy:roy@localhost:5432/roy
       AUTH_SECRET: ci-secret-ci-secret-ci-secret-ci-secret
       AUTH_TRUST_HOST: "true"
+      FEATURE_CART: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

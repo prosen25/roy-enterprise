@@ -1,7 +1,9 @@
 # Roy Enterprise Marketplace (prototype)
 
 Phases **P0 — Foundation** (themed shell, Auth.js sign-in, roles, static pages, admin shell) and **P1 — Catalogue and discovery**
-(9 categories / 59 seeded products, faceted browse, spec-aware search, product pages, compare, wishlist, PIN-code check, notify-me).
+(9 categories / 59 seeded products, faceted browse, spec-aware search, product pages, compare, wishlist, PIN-code check, notify-me)
+and **P2 — Cart, checkout and orders** (cart, coupons, mock payment, orders and tracking, invoice PDF, notifications, account pages,
+verified-buyer reviews, minimal order admin).
 See `docs/PLAN.md`, `docs/SPEC.md`, `docs/TECH_STACK.md`.
 
 ## Setup
@@ -39,4 +41,14 @@ Set `DATABASE_URL` (pooled), `DIRECT_URL` (direct), `AUTH_SECRET`, `AUTH_TRUST_H
 - **Product images** are generated illustrations in `public/products/` (`pnpm tsx scripts/gen-product-images.ts` regenerates them). Datasheets and safety sheets are generated PDFs served from `/documents/[slug]/[doc]`.
 - **Search** uses PostgreSQL `pg_trgm` (enabled by the P1 migration; available on Neon). Spec tokens such as `48v 30ah lfp` become filters.
 - **Facets and filtering** run in memory over the ~60 active products; revisit if the catalogue grows past a few thousand.
-- Add to cart / Buy now / Request bulk quote / Customise this pack stay hidden until P2, P7 and P4.
+- Request bulk quote / Customise this pack stay hidden until P7 and P4.
+
+## P2 notes
+
+- **Turn it on** with `FEATURE_CART=true`; with it off, the cart, checkout, order and account-order pages return 404.
+- **Deploying P2**: set `FEATURE_CART=true` in Vercel, then run `pnpm db:deploy && pnpm db:seed` against the database (migrations do not run during the Vercel build).
+- **Money** is stored in whole rupees like product prices; fields ending in `Paise` hold the GST split.
+- **Pricing** has one entry point, `priceCart()` in `src/lib/orders/pricing.ts`. The server always recalculates.
+- **Seeded coupons**: `GREEN10`, `WELCOME200`, `DIYDAY15`, `EXPIRED50`. The home state for CGST/SGST is the `company.state` setting (West Bengal).
+- **Differences from SPEC**: an unpaid (`PENDING_PAYMENT`) order can also be cancelled, so it can release its coupon.
+- **Deferred**: quote for cart (P7), returns and Green Credits (P8), business pricing and B2B payments (P6), admin order filters (P5).

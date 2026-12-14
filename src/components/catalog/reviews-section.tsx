@@ -10,7 +10,7 @@ const SORTS: { value: ReviewSort; label: string }[] = [
   { value: "lowest", label: "Lowest" },
 ];
 
-/** Display-only reviews (FR-CAT-09): average, breakdown by star, sort. Writing arrives in P2. */
+/** Review list (FR-CAT-09): average, breakdown by star, sort. Writing is in ReviewForm. */
 export function ReviewsSection({
   slug,
   avg,

@@ -28,10 +28,10 @@ test.describe("p0-layout", () => {
     expect(overflow).toBe(false);
   });
 
-  test("cart is disabled while FEATURE_CART is off", async ({ page }) => {
+  test("cart link is available (FEATURE_CART on since P2)", async ({ page }) => {
     await page.goto("/");
     // exact: product names such as "Golf Cart Battery" must not match the cart link.
-    await expect(page.getByRole("link", { name: "Cart", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Cart", exact: true })).toBeVisible();
   });
 
   test("site is marked noindex", async ({ page, request }) => {

@@ -1,4 +1,4 @@
-// P0 Foundation + P1 Catalogue. Later phases add models/fields in new migrations; nothing is removed.
+// P0 Foundation + P1 Catalogue + P2 Cart, checkout and orders. Later phases add models/fields in new migrations; nothing is removed.
 generator client {
   provider        = "prisma-client-js"
   previewFeatures = ["postgresqlExtensions"]
@@ -29,23 +29,27 @@ enum EnquiryStatus {
 }
 
 model User {
-  id               String         @id @default(cuid())
-  email            String         @unique
+  id               String             @id @default(cuid())
+  email            String             @unique
   passwordHash     String
   name             String
   phone            String?
-  role             Role           @default(CUSTOMER)
-  marketingConsent Boolean        @default(false)
-  notifyEmail      Boolean        @default(true)
-  notifySms        Boolean        @default(true)
-  notifyWhatsapp   Boolean        @default(false)
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  role             Role               @default(CUSTOMER)
+  marketingConsent Boolean            @default(false)
+  notifyEmail      Boolean            @default(true)
+  notifySms        Boolean            @default(true)
+  notifyWhatsapp   Boolean            @default(false)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
   addresses        Address[]
   auditLogs        AuditLog[]
   reviews          Review[]
   wishlist         WishlistItem[]
   stockAlerts      StockAlert[]
+  cart             Cart?
+  orders           Order[]
+  redemptions      CouponRedemption[]
+  notifications    Notification[]
 }
 
 model Address {
@@ -225,6 +229,8 @@ model Product {
   reviews       Review[]
   wishlistItems WishlistItem[]
   stockAlerts   StockAlert[]
+  cartItems     CartItem[]
+  orderItems    OrderItem[]
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 
@@ -309,4 +315,216 @@ model SearchLog {
   createdAt   DateTime @default(now())
 
   @@index([createdAt])
+}
+
+// ───────────────────────── P2 — Cart, checkout and orders ─────────────────────────
+// Money is whole rupees (like Product.price) unless the field name ends in "Paise".
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAYMENT_FAILED
+  CONFIRMED
+  PACKED
+  SHIPPED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  UPI
+  CARD
+  NETBANKING
+  WALLET
+  EMI
+  COD
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  COD_DUE
+  REFUNDED
+}
+
+enum PaymentResult {
+  SUCCESS
+  FAILED
+}
+
+enum OrderActor {
+  SYSTEM
+  USER
+  ADMIN
+}
+
+enum CouponType {
+  PERCENT
+  FLAT
+}
+
+/// A cart belongs to a user, or to a guest identified by a cookie (anonymousId).
+model Cart {
+  id          String     @id @default(cuid())
+  userId      String?    @unique
+  user        User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  anonymousId String?    @unique
+  couponCode  String?
+  items       CartItem[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  qty       Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([cartId, productId])
+}
+
+model Coupon {
+  id             String             @id @default(cuid())
+  code           String             @unique
+  type           CouponType
+  /// Percent (PERCENT) or rupees (FLAT).
+  value          Int
+  maxDiscount    Int?
+  minOrder       Int?
+  validFrom      DateTime
+  validTo        DateTime
+  usageLimit     Int?
+  perUserLimit   Int                @default(1)
+  isActive       Boolean            @default(true)
+  b2bOnly        Boolean            @default(false)
+  firstOrderOnly Boolean            @default(false)
+  /// When set, the discount applies to lines of this category only.
+  categorySlug   String?
+  redemptions    CouponRedemption[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+}
+
+model CouponRedemption {
+  id        String   @id @default(cuid())
+  couponId  String
+  coupon    Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId   String   @unique
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([couponId, userId])
+}
+
+model Order {
+  id                String            @id @default(cuid())
+  orderNo           String            @unique
+  userId            String
+  user              User              @relation(fields: [userId], references: [id])
+  status            OrderStatus
+  paymentStatus     PaymentStatus
+  paymentMethod     PaymentMethod
+  /// Snapshot of the address at the time of ordering.
+  shippingAddress   Json
+  billingGstin      String?
+  couponCode        String?
+  subtotal          Int
+  tierDiscount      Int
+  couponDiscount    Int
+  shippingFee       Int
+  hazmatFee         Int
+  total             Int
+  taxablePaise      Int
+  gstPaise          Int
+  /// True while this order holds units taken out of product stock (BR-STK).
+  stockHeld         Boolean           @default(false)
+  cancelReason      String?
+  awbNumber         String?
+  courierName       String?
+  estimatedDelivery DateTime
+  confirmedAt       DateTime?
+  deliveredAt       DateTime?
+  items             OrderItem[]
+  events            OrderEvent[]
+  payments          Payment[]
+  redemption        CouponRedemption?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name        String
+  sku         String
+  qty         Int
+  /// List price per unit before the quantity tier.
+  listPrice   Int
+  /// Unit price after the quantity tier.
+  unitPrice   Int
+  lineTotal   Int
+  couponShare Int      @default(0)
+  gstRatePct  Int
+  /// { image, isHazmat, warrantyMonths, tierPct }
+  snapshot    Json
+  createdAt   DateTime @default(now())
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+/// Tracking timeline (FR-ORD-01).
+model OrderEvent {
+  id        String      @id @default(cuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus
+  note      String?
+  actor     OrderActor  @default(SYSTEM)
+  createdAt DateTime    @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+model Payment {
+  id        String        @id @default(cuid())
+  orderId   String
+  order     Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  method    PaymentMethod
+  /// Negative for a refund.
+  amount    Int
+  status    PaymentResult
+  mockRef   String
+  createdAt DateTime      @default(now())
+
+  @@index([orderId])
+}
+
+model Notification {
+  id                String    @id @default(cuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type              String
+  title             String
+  body              String
+  link              String?
+  channelsSimulated String[]
+  readAt            DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }

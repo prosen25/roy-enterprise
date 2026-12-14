@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { features } from "@/lib/features";
 import { Logo } from "@/components/layout/logo";
 import { PrototypeBanner } from "@/components/layout/prototype-banner";
 
@@ -39,6 +40,13 @@ export function Footer() {
                 Contact
               </Link>
             </li>
+            {features.cart && (
+              <li>
+                <Link className="hover:underline" href="/support/track">
+                  Track an order
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
         <nav aria-label="Legal">

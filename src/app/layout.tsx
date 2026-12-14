@@ -7,6 +7,9 @@ import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { Toaster } from "@/components/ui/toast";
 import { CompareTray } from "@/components/catalog/compare-tray";
+import { CartProvider } from "@/components/cart/cart-provider";
+import { auth } from "@/auth";
+import { features } from "@/lib/features";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.AUTH_URL ?? "http://localhost:3000";
 
@@ -19,7 +22,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#14532D" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const canShop = features.cart && (await auth())?.user?.role !== "ADMIN";
   return (
     <html lang="en">
       <body className="flex min-h-screen flex-col">
@@ -30,9 +34,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <Header />
-        <main id="main" className="flex-1">
-          {children}
-        </main>
+        <CartProvider enabled={canShop}>
+          <main id="main" className="flex-1">
+            {children}
+          </main>
+        </CartProvider>
         <Footer />
         <CompareTray />
         <Toaster />

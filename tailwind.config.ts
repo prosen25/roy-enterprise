@@ -27,6 +27,9 @@ const config: Config = {
       },
       borderRadius: { sm: "8px", md: "8px", lg: "12px" },
       boxShadow: { card: "0 1px 2px rgb(20 83 45 / .06), 0 4px 16px rgb(20 83 45 / .06)" },
+      // Mini-cart battery fill (FR-CRT-01).
+      keyframes: { charge: { from: { transform: "scaleX(0)" }, to: { transform: "scaleX(1)" } } },
+      animation: { charge: "charge 0.9s ease-out" },
       fontFamily: {
         heading: ["var(--font-manrope)", "system-ui", "sans-serif"],
         sans: ["var(--font-inter)", "system-ui", "sans-serif"],

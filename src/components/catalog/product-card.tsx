@@ -8,10 +8,11 @@ import { RatingStars } from "@/components/catalog/rating-stars";
 import { StockBadge } from "@/components/catalog/stock-status";
 import { WishlistButton } from "@/components/catalog/wishlist-button";
 import { CompareCheckbox } from "@/components/catalog/compare-checkbox";
+import { QuickAddButton } from "@/components/cart/add-to-cart";
 
 /**
  * Listing card (FR-CAT-04): image, name, ≤3 spec chips, rating, price + MRP, badges,
- * compare checkbox, wishlist heart. The quick-add button arrives with the cart in P2.
+ * compare checkbox, wishlist heart and quick add.
  */
 export function ProductCard({
   product: p,
@@ -64,8 +65,9 @@ export function ProductCard({
           <PriceBlock price={p.price} mrp={p.mrp} priceOnRequest={p.priceOnRequest} size="sm" />
         </div>
         {!compact && (
-          <div className="relative z-10 border-t border-border pt-2">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
             <CompareCheckbox slug={p.slug} name={p.name} image={p.images[0] ?? null} />
+            {p.stock > 0 && !p.priceOnRequest && <QuickAddButton productId={p.id} name={p.name} />}
           </div>
         )}
       </div>

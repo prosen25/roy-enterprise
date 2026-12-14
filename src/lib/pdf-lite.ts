@@ -1,5 +1,12 @@
-/** Tiny single-page PDF writer (Helvetica text only) for the prototype's downloadable documents. */
-export type PdfLine = { text: string; size?: number; bold?: boolean; gap?: number };
+/** Tiny PDF writer (Helvetica text only) for the prototype's downloadable documents. */
+export type PdfLine = {
+  text?: string;
+  /** Table rows: text placed at fixed x positions (page width 595). */
+  cells?: { x: number; text: string }[];
+  size?: number;
+  bold?: boolean;
+  gap?: number;
+};
 
 const esc = (s: string) =>
   // Standard fonts are WinAnsi: replace anything outside Latin-1 so the PDF stays valid.
@@ -15,26 +22,45 @@ const esc = (s: string) =>
     .replace(/\)/g, "\\)");
 
 export function buildPdf(lines: PdfLine[], watermark?: string): Buffer {
-  let y = 790;
-  const ops: string[] = [];
-  if (watermark) {
-    ops.push(`BT /F2 40 Tf 0.85 g 0.866 0.5 -0.5 0.866 110 250 Tm (${esc(watermark)}) Tj ET 0 g`);
-  }
+  const mark = watermark
+    ? `BT /F2 ${Math.min(40, Math.floor(950 / watermark.length))} Tf 0.85 g 0.707 0.707 -0.707 0.707 110 180 Tm (${esc(watermark)}) Tj ET 0 g`
+    : null;
+  const pages: string[][] = [];
+  let ops: string[] = [];
+  let y = 0;
+  const newPage = () => {
+    ops = mark ? [mark] : [];
+    pages.push(ops);
+    y = 790;
+  };
+  newPage();
   for (const l of lines) {
     const size = l.size ?? 11;
-    y -= size + (l.gap ?? 6);
-    if (y < 50) break;
-    ops.push(`BT /${l.bold ? "F2" : "F1"} ${size} Tf 50 ${y} Td (${esc(l.text)}) Tj ET`);
+    const step = size + (l.gap ?? 6);
+    if (y - step < 50) newPage();
+    y -= step;
+    const font = l.bold ? "F2" : "F1";
+    for (const cell of l.cells ?? [{ x: 50, text: l.text ?? "" }]) {
+      ops.push(`BT /${font} ${size} Tf ${cell.x} ${y} Td (${esc(cell.text)}) Tj ET`);
+    }
   }
-  const content = ops.join("\n");
+
+  // Objects: 1 catalog, 2 page tree, 3-4 fonts, then a page and its content stream per page.
+  const pageId = (i: number) => 5 + i * 2;
   const objs = [
     "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>",
-    `<< /Length ${Buffer.byteLength(content, "latin1")} >>\nstream\n${content}\nendstream`,
+    `<< /Type /Pages /Kids [${pages.map((_, i) => `${pageId(i)} 0 R`).join(" ")}] /Count ${pages.length} >>`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
   ];
+  pages.forEach((page, i) => {
+    const content = page.join("\n");
+    objs.push(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ${pageId(i) + 1} 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>`,
+      `<< /Length ${Buffer.byteLength(content, "latin1")} >>\nstream\n${content}\nendstream`,
+    );
+  });
+
   let out = "%PDF-1.4\n";
   const offsets: number[] = [];
   objs.forEach((o, i) => {

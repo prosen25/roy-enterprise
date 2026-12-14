@@ -7,6 +7,7 @@ import { signIn, signOut } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { registerSchema, loginSchema } from "@/lib/validation/auth";
 import { safeCallbackUrl } from "@/lib/safe-redirect";
+import { claimGuestCart } from "@/server/session";
 
 export type FormState = { error?: string; fieldErrors?: Record<string, string> } | undefined;
 
@@ -17,7 +18,8 @@ async function startSession(email: string, password: string, callbackUrl?: strin
     if (e instanceof AuthError) return { error: "Incorrect email or password." };
     throw e;
   }
-  const user = await prisma.user.findUnique({ where: { email }, select: { role: true } });
+  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, role: true } });
+  if (user?.role === "CUSTOMER") await claimGuestCart(user.id);
   const home = user?.role === "ADMIN" ? "/admin" : "/account";
   redirect(user?.role === "ADMIN" ? home : safeCallbackUrl(callbackUrl, home));
 }
