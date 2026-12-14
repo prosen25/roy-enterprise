@@ -3,7 +3,8 @@
 Phases **P0 — Foundation** (themed shell, Auth.js sign-in, roles, static pages, admin shell) and **P1 — Catalogue and discovery**
 (9 categories / 59 seeded products, faceted browse, spec-aware search, product pages, compare, wishlist, PIN-code check, notify-me)
 and **P2 — Cart, checkout and orders** (cart, coupons, mock payment, orders and tracking, invoice PDF, notifications, account pages,
-verified-buyer reviews, minimal order admin).
+verified-buyer reviews, minimal order admin)
+and **P3 — Guided selling** (Battery Finder, backup and range calculators, compatibility checker).
 See `docs/PLAN.md`, `docs/SPEC.md`, `docs/TECH_STACK.md`.
 
 ## Setup
@@ -23,6 +24,7 @@ pnpm dev
 | ---------------------------------------------------- | ---------------------------------------------------- |
 | `pnpm lint` / `pnpm typecheck` / `pnpm format:check` | Static checks                                        |
 | `pnpm test`                                          | Vitest unit + DB integration tests (needs seeded DB) |
+| `pnpm test:coverage`                                 | Same, with the ≥ 90% `battery-math` coverage gate    |
 | `pnpm build && pnpm test:e2e`                        | Playwright end-to-end (needs a migrated, seeded DB)  |
 | `pnpm db:reset`                                      | Drop, migrate; then run `pnpm db:seed`               |
 
@@ -52,3 +54,11 @@ Set `DATABASE_URL` (pooled), `DIRECT_URL` (direct), `AUTH_SECRET`, `AUTH_TRUST_H
 - **Seeded coupons**: `GREEN10`, `WELCOME200`, `DIYDAY15`, `EXPIRED50`. The home state for CGST/SGST is the `company.state` setting (West Bengal).
 - **Differences from SPEC**: an unpaid (`PENDING_PAYMENT`) order can also be cancelled, so it can release its coupon.
 - **Deferred**: quote for cart (P7), returns and Green Credits (P8), business pricing and B2B payments (P6), admin order filters (P5).
+
+## P3 notes
+
+- **All formulas and rules** are in `src/lib/battery-math/` (pure TypeScript, shared with the Pack Builder in P4).
+- **Deploying P3**: run `pnpm db:deploy && pnpm db:seed` against the database (new `CompatibilityRule` table). No new flag.
+- **Finder answers** are kept in the URL, so results can be reloaded and shared.
+- **Choices where SPEC is silent**: "Lightest (NMC)" also accepts LiPo; with no chemistry preference each battery is checked against its own depth of discharge; a nickel strip is rated at 10 A; "Frequently bought together" shows one item per kind and no spare BMS for a pack that has one.
+- **Deferred**: "Build a custom pack" stays hidden until P4 (`FEATURE_PACK_BUILDER`); "Talk to us" opens `/contact` until P7.

@@ -195,6 +195,12 @@ export function ListingView({
                     </Link>
                   </Button>
                 )}
+                <Link
+                  href="/battery-finder"
+                  className="text-sm font-semibold text-primary-600 underline"
+                >
+                  Not sure what you need? Try the Battery Finder
+                </Link>
                 <ul className="flex flex-wrap justify-center gap-2" aria-label="Popular categories">
                   {CATEGORY_NAV.map((c) => (
                     <li key={c.slug}>

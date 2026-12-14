@@ -37,6 +37,9 @@ export default async function HomePage() {
               <Button asChild size="lg">
                 <Link href="/shop">Shop all products</Link>
               </Button>
+              <Button asChild size="lg" variant="secondary" className="bg-white">
+                <Link href="/battery-finder">Find your battery</Link>
+              </Button>
               <Button asChild size="lg" variant="outline">
                 <Link href="/login">Try a demo account</Link>
               </Button>

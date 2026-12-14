@@ -42,11 +42,12 @@ export async function Header() {
       <div className="container relative flex h-16 items-center gap-2 sm:gap-4">
         <Logo light />
 
-        <nav aria-label="Primary" className="ml-4 hidden items-center md:flex">
+        <nav aria-label="Primary" className="ml-4 hidden items-center lg:flex">
           <MegaMenu />
           <ul className="flex items-center gap-1">
             {NAV_LINKS.map((l) => (
-              <li key={l.href}>
+              // The header only has room for every link on wide screens; the footer has the rest.
+              <li key={l.href} className={l.wideOnly ? "hidden xl:block" : undefined}>
                 <Link
                   href={l.href}
                   className="rounded-md px-3 py-2 text-sm font-medium hover:bg-white/10"

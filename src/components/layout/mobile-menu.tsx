@@ -12,7 +12,7 @@ export function MobileMenu({ signedIn }: { signedIn: boolean }) {
   const close = () => setOpen(false);
   const item = "block rounded-md px-2 py-3 text-base font-medium text-white hover:bg-white/10";
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}

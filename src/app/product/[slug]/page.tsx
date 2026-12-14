@@ -20,6 +20,7 @@ import { Markdown } from "@/components/catalog/markdown";
 import { RecentlyViewed, TrackView } from "@/components/catalog/recently-viewed";
 import { ReviewForm } from "@/components/catalog/review-form";
 import { AddToCartPanel } from "@/components/cart/add-to-cart";
+import { CompatSection } from "@/components/guided/compat-section";
 import { features } from "@/lib/features";
 import { reviewEligibility } from "@/server/reviews";
 import { buildCompareRows } from "@/lib/catalog/compare";
@@ -336,6 +337,8 @@ export default async function ProductPage({
           ]}
         />
       </section>
+
+      <CompatSection product={p} showCart={features.cart} />
 
       <RecentlyViewed excludeSlug={p.slug} className="mt-12" />
     </div>

@@ -1,4 +1,4 @@
-// P0 Foundation + P1 Catalogue + P2 Cart, checkout and orders. Later phases add models/fields in new migrations; nothing is removed.
+// P0 Foundation + P1 Catalogue + P2 Cart, checkout and orders + P3 Guided selling. Later phases add models/fields in new migrations; nothing is removed.
 generator client {
   provider        = "prisma-client-js"
   previewFeatures = ["postgresqlExtensions"]
@@ -231,8 +231,10 @@ model Product {
   stockAlerts   StockAlert[]
   cartItems     CartItem[]
   orderItems    OrderItem[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  compatAsA     CompatibilityRule[] @relation("CompatA")
+  compatAsB     CompatibilityRule[] @relation("CompatB")
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
 
   @@index([categoryId, isActive])
   @@index([variantGroup])
@@ -527,4 +529,23 @@ model Notification {
   createdAt         DateTime  @default(now())
 
   @@index([userId, createdAt])
+}
+
+// ───────────────────────── P3 — Guided selling ─────────────────────────
+
+/// Manual override for a product pair (SPEC §6.4). Order-independent; other pairs are computed.
+model CompatibilityRule {
+  id         String   @id @default(cuid())
+  productAId String
+  productA   Product  @relation("CompatA", fields: [productAId], references: [id], onDelete: Cascade)
+  productBId String
+  productB   Product  @relation("CompatB", fields: [productBId], references: [id], onDelete: Cascade)
+  /// true forces the pair to be compatible, false blocks it.
+  compatible Boolean
+  reason     String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([productAId, productBId])
+  @@index([productBId])
 }

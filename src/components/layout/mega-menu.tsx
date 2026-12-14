@@ -26,7 +26,7 @@ export function MegaMenu() {
   }, [open]);
 
   return (
-    <div ref={root} className="hidden md:block">
+    <div ref={root} className="hidden lg:block">
       <button
         type="button"
         aria-expanded={open}
